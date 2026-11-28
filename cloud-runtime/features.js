@@ -1,3 +1,4 @@
+import {competitive8,competitiveSnapshot,competitiveApply,competitiveFeature,removeCompetitive8} from './competitive8.js';
 import {studio8Names,packs8} from './studio8.js';
 import {gamao8,removeGamao} from './gamao8.js';
 import {imagem8,removeImagem} from './imagem8.js';
@@ -36,7 +37,7 @@ import {gameCatalogVisual} from './gameVisual.js';
 import { context5,serialGroups,commandToken,alreadyApplied,markApplied,prune5 } from './transaction5.js';
 import { settings, seal, unseal, request } from '../lib/Initialize/cloudStorage.js';
 
-const simple = new Set(['menu','ping','status','saldo','diario','ranking','dado','moeda','quiz','resposta','perfil','sair','grupo','abrir','fechar','figurinha','s','slonga','som','chat','ia','piada','curiosidade','ppt','numero','xadrez','meme','texto','missoes','resgatar','boasvindas','velha','forca','loja','comprar','inventario','nivel','conquistas','regras','definirregras','criar','remover','usar','comandos','diagnostico',...groupCommands,...converterNames,...gameNames,...economyNames,...adminNames,...studioNames,...games3,...social3,...media3Names,...originalMedia,...originalGames,...originalAdmin,...profileCommands,...funNames,...funMediaNames,...games4,tournamentCommand,...admin4,...economy4,...media4,...packCommands,...interface4,...games5,...community5,...media5,...studio8Names,'pacotes8',collage5,'menutexto','jogos','world',...infinityCommands,...games7,...controls7,...games8,...controls8,'rummimulti','gamao','imagemeacao']);
+const simple = new Set(['menu','ping','status','saldo','diario','ranking','dado','moeda','quiz','resposta','perfil','sair','grupo','abrir','fechar','figurinha','s','slonga','som','chat','ia','piada','curiosidade','ppt','numero','xadrez','meme','texto','missoes','resgatar','boasvindas','velha','forca','loja','comprar','inventario','nivel','conquistas','regras','definirregras','criar','remover','usar','comandos','diagnostico',...groupCommands,...converterNames,...gameNames,...economyNames,...adminNames,...studioNames,...games3,...social3,...media3Names,...originalMedia,...originalGames,...originalAdmin,...profileCommands,...funNames,...funMediaNames,...games4,tournamentCommand,...admin4,...economy4,...media4,...packCommands,...interface4,...games5,...community5,...media5,...studio8Names,'pacotes8',collage5,'menutexto','jogos','world',...infinityCommands,...games7,...controls7,...games8,...controls8,...competitive8,'rummimulti','gamao','imagemeacao']);
 for(const name of retiredGames)simple.delete(name);
 const needsOwner = new Set(['abrir','fechar','criar','remover','definirregras','boasvindas',...groupOwnerCommands,'advertir','advertencias','limparadvertencia','agenda','sugestoes','limparsugestoes','prefixo','backup',...originalAdmin,'backupinfinity']);
 export function parseExtra(text, owner) {
@@ -105,6 +106,7 @@ export function makeFeatures() {
         const ctx=context5.getStore();
         if(ctx?.data?.s?.sessionId===s.sessionId){
             for(const [k,p] of Object.entries(state.players)){const old=ctx.before[k];if(!old||old[0]!==p.xp||old[1]!==p.coins||old[2]!==p.coop5)progress5(p);}
+            if(ctx.competitiveBefore){competitiveApply(state,ctx.competitiveGame,ctx.competitiveBefore);ctx.competitiveBefore=null;}
             markApplied(state,ctx.token);prune5(state);pruneInfinity(state);
         }
         await request(s, 'POST', { session_id:s.sessionId, item_type:'auth', item_id:'snapshot',
@@ -189,6 +191,7 @@ export function makeFeatures() {
         const {s,state} = await readGroup(jid);
         const id = hash(s.key, jid + ':' + actor);
         const player = state.players[id];
+        if(competitive8.includes(name)){const r=await competitiveFeature({state,id,name,arg});return r.text;}
         if(name==='pacotes8'){const role=groupConfig(state).roles?.midia&&groupConfig(state).roles.midia!=='todos'?await adminRole(sock,jid,msg,owner):owner?'responsavel':'membro';if(!/^apagar [1-3]$/.test(arg)&&!await categoryAllowed(state,'midia',role))return 'Recurso limitado pelo responsável.';if(!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return null;const result=await packs8({state,id,arg,loadImage:loadPackImage});if(result.changed)await save(s,state);return result.text;}
         if(['gamao','imagemeacao'].includes(name)){if(arg!=='sair'&&!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return null;const result=await (name==='gamao'?gamao8:imagem8)({state,id,arg});if(result.changed)await save(s,state);return result.text;}
         if(name==='rummimulti'){if(arg!=='sair'&&!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return null;const result=await rummi8({state,id,arg,route:unoRoute});if(result.changed)await save(s,state);return result.text;}
@@ -279,7 +282,7 @@ export function makeFeatures() {
             return '🌸 Perfil virtual criado: '+displayName(state,id)+' | Código '+id.slice(0,6)+'. Nome de exibição e dados do jogo são guardados neste grupo. :nomeperfil para editar; :perfilvisual para ver; :sair para apagar.';
         }
         if (name === 'sair') {
-            { delete state.players[id]; removeMegaProfile(state,id); removeSocial(state,id); removeFun(state,id); removeGames4(state,id); removeGames5(state,id); removeGames7(state,id); removeGames8(state,id); removeRummi(state,id); removeGamao(state,id); removeImagem(state,id); removeStop(state,id); removeCommunity5(state,id); removeInfinity(state,id); if(state.legacyGames5)for(const k of Object.keys(state.legacyGames5))if(k==='grupo:'+id||k.startsWith('grupo:'+id+':'))delete state.legacyGames5[k]; if(state.tournament4?.ids?.includes(id)){if(state.megaGames?.uno?.tournament4)delete state.megaGames.uno;delete state.tournament4;} if(state.megaGames?.unoStats)delete state.megaGames.unoStats[id]; if(state.community?.poll?.votes)delete state.community.poll.votes[id]; await save(s,state); }
+            { delete state.players[id]; removeMegaProfile(state,id); removeSocial(state,id); removeFun(state,id); removeGames4(state,id); removeGames5(state,id); removeGames7(state,id); removeGames8(state,id); removeCompetitive8(state,id); removeRummi(state,id); removeGamao(state,id); removeImagem(state,id); removeStop(state,id); removeCommunity5(state,id); removeInfinity(state,id); if(state.legacyGames5)for(const k of Object.keys(state.legacyGames5))if(k==='grupo:'+id||k.startsWith('grupo:'+id+':'))delete state.legacyGames5[k]; if(state.tournament4?.ids?.includes(id)){if(state.megaGames?.uno?.tournament4)delete state.megaGames.uno;delete state.tournament4;} if(state.megaGames?.unoStats)delete state.megaGames.unoStats[id]; if(state.community?.poll?.votes)delete state.community.poll.votes[id]; await save(s,state); }
             return '🌸 Seu perfil virtual foi removido.';
         }
         if (name === 'saldo') return player ? '🌸 Saldo: ' + player.coins + ' moedas virtuais | XP: ' + player.xp : '🌸 Use :perfil para participar.';
@@ -364,7 +367,8 @@ export function makeFeatures() {
             if(req&&!exitAllowed&&!commandPermitted(state,name,await adminRole(sock,jid,msg,owner)))return input.shorthand?null:'Comando restrito pelo responsável.';
             if(gameCommands.has(name)&&!exitAllowed){const required=groupConfig(state).roles?.jogos;const role=owner?'responsavel':required&&required!=='todos'?await adminRole(sock,jid,msg,owner):'membro';if(!await categoryAllowed(state,'jogos',role))return input.shorthand?null:'Jogos limitados pelo responsável.';}
             const before=Object.fromEntries(Object.entries(state.players).map(([k,p])=>[k,[p.xp,p.coins,p.coop5]]));
-            return context5.run({jid,data,token,before},fn);
+            const competitiveGame=name==='resposta'?'quiz':name;const competitiveBefore=competitiveSnapshot(state,competitiveGame);
+            return context5.run({jid,data,token,before,competitiveGame,competitiveBefore},fn);
         };
         return readOnly?perform():groupSerial(jid,perform);
     }
@@ -372,8 +376,8 @@ export function makeFeatures() {
     wrapped.chessMove=input=>execute({...input,shorthand:true},'xadrez',()=>handle.chessMove(input));
     wrapped.activity=input=>execute({...input,shorthand:true},input.command.name,()=>handle.activity(input));
     wrapped.world=async()=>null; // RPG retired; retain legacy data without serving it.
-    wrapped.stopTick=({jid,now})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);const result=stopTick(state,now);if(result.changed)await save(s,state);return result.text;});
-    wrapped.game7Tick=({jid,now})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);const result=await game7Tick(state,now);if(result.changed)await save(s,state);return result.notices;});
+    wrapped.stopTick=({jid,now})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);const before=competitiveSnapshot(state,'stop');const result=stopTick(state,now);if(result.changed){competitiveApply(state,'stop',before,now);await save(s,state);}return result.text;});
+    wrapped.game7Tick=({jid,now})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);const snapshots=Object.fromEntries(['conecta4','reversi','pontinhos'].map(k=>[k,competitiveSnapshot(state,k)]));const result=await game7Tick(state,now);if(result.changed){for(const [k,b] of Object.entries(snapshots))competitiveApply(state,k,b,now);await save(s,state);}return result.notices;});
     wrapped.schedule=handle.schedule;wrapped.welcome=handle.welcome;
     return wrapped;
 }
