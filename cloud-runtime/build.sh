@@ -88,6 +88,8 @@ node cloud-runtime/gameVisual.test.js
 node --check cloud-runtime/games7.js
 node --check cloud-runtime/gameQuotes7.js
 node cloud-runtime/games7.test.js
+node --check cloud-runtime/games8.js
+node cloud-runtime/games8.test.js
 node --check cloud-runtime/inbound7.js
 node cloud-runtime/inbound7.test.js
 cd cloud-runtime
