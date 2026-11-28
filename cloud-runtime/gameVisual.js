@@ -236,6 +236,7 @@ export async function game7Visual(view,theme='iris'){
  }
  y+=g.rows*s+18;if(g.kind==='discs'&&!g.coords){for(let i=0;i<g.cols;i++)b+=txt(ox+i*s+s/2,y,i+1,18,accent,'middle',700);y+=20;}
  }
+ if(view.flag){const x=180,Y=y+8,w=360,h=216;const flags={italia:['#009246','#fff','#ce2b37'],franca:['#0055a4','#fff','#ef4135'],alemanha:['#000','#dd0000','#ffce00']};if(view.flag==='japao'){b+=rect(x,Y,w,h,'#fff',0)+circle(x+w/2,Y+h/2,65,'#bc002d');}else if(flags[view.flag]){flags[view.flag].forEach((c,i)=>{b+=view.flag==='alemanha'?rect(x,Y+i*h/3,w,h/3,c,0):rect(x+i*w/3,Y,w/3,h,c,0);});}y+=h+32;}
  if(view.grid)grid(view.grid,view.second?'Painel A':'');
  if(view.second)grid(view.second,'Painel B');
  if(view.dots){const ox=135,oy=y+32,s=150;for(let i=0;i<9;i++){const v=view.dots.boxes[i];if(v)b+=rect(ox+i%3*s+8,oy+Math.floor(i/3)*s+8,s-16,s-16,disc[v-1],8);}
