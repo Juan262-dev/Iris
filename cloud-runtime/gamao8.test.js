@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import {gamao8,initialBackgammon,legalDie,applyBackgammon,playable,removeGamao} from './gamao8.js';
+import {imagem8,removeImagem} from './imagem8.js';
+import {perfectVelha,winner} from './localFun.js';
+import {parseExtra} from './features.js';
+import {gameStats} from './profileCard.js';
+const a='a'.repeat(64),b='b'.repeat(64),c='c'.repeat(64),state={players:{[a]:{},[b]:{}},game7:{theme:'oceano',matches:{old:true}}};
+const now=1000,choose=()=>0,g=(arg,id=a)=>gamao8({state,id,arg,now,choose}),im=(arg,id=a)=>imagem8({state,id,arg,now,choose});
+assert.equal(parseExtra(':gamao novo',true).name,'gamao');assert.equal(parseExtra(':imagemeacao novo',true).name,'imagemeacao');
+const first=initialBackgammon();assert.equal(first.b.filter(v=>v>0).reduce((x,y)=>x+y),15);assert.equal(first.b.filter(v=>v<0).reduce((x,y)=>x-y,0),15);
+const blank=()=>({b:Array(24).fill(0),bar:[0,0],off:[0,0]});
+let p=blank();p.bar[0]=1;p.b[23]=-2;p.b[22]=-1;p.b[5]=14;
+assert.deepEqual(legalDie(p,0,1),[]);assert.deepEqual(legalDie(p,0,2),[{f:-1,t:22,d:2}]);
+let h=applyBackgammon(p,0,{f:-1,t:22,d:2});assert.equal(h.bar[0],0);assert.equal(h.bar[1],1);assert.equal(h.b[22],1);
+p=blank();p.b[2]=1;p.b[4]=1;p.off[0]=13;assert.equal(legalDie(p,0,6).some(m=>m.f===2&&m.t===-2),false);assert.equal(legalDie(p,0,6).some(m=>m.f===4&&m.t===-2),true);
+p=blank();p.b[0]=1;p.off[0]=14;assert.deepEqual(playable(p,0,[1,2]),[{f:0,t:-2,d:2}]);
+await g('novo');await g('entrar',b);const board=await g('iniciar');assert.equal((await sharp(board.text.image).metadata()).width,720);
+assert.equal((await g('dado',c)).changed,false);await g('dado');assert.deepEqual(state.gamao8.dice,[1,1,1,1]);assert.equal((await g('dado')).changed,false);
+const gg=state.gamao8;gg.b=Array(24).fill(0);gg.b[0]=1;gg.b[23]=-15;gg.off=[14,0];gg.bar=[0,0];gg.dice=[1];gg.rolled=true;
+assert.equal((await g('1 fora 1')).changed,true);assert.equal(gg.done,true);assert.equal(gameStats(state,a).gamao.w,1);
+await g('bot medio');await g('dado');for(let i=0;i<4&&state.gamao8.turn===0&&state.gamao8.dice.length;i++){const m=playable(state.gamao8,0,state.gamao8.dice)[0];assert.ok(m);await g((m.f===-1?'bar':m.f+1)+' '+(m.t===-2?'fora':m.t+1)+' '+m.d);}
+assert.equal(state.gamao8.turn,0);assert.equal(state.gamao8.rolled,false);
+await im('novo 3');await im('entrar',b);const pic=await im('iniciar');assert.equal((await sharp(pic.text.image).metadata()).width,720);assert.ok(!pic.text.caption.includes('guarda chuva'));
+assert.equal((await im('palpite guarda chuva',c)).changed,false);
+await im('palpite guarda chuva');await im('dica',b);await im('palpite relogio',b);await im('palpite casa');assert.equal(state.imagem8.done,true);assert.equal(state.imagem8.scores[a],4);assert.equal(state.imagem8.scores[b],1);
+assert.equal(gameStats(state,a).imagemeacao.w,1);
+assert.equal(state.game7.matches.old,true);
+removeGamao(state,a);removeImagem(state,a);assert.equal(state.gamao8,undefined);assert.equal(state.imagem8,undefined);
+let leaves=0;function visit(board){if(winner(board)||board.every(Boolean)){assert.notEqual(winner(board),'X');leaves++;return;}for(let i=0;i<9;i++)if(!board[i]){const b=board.slice();b[i]='X';if(winner(b)||b.every(Boolean)){assert.notEqual(winner(b),'X');leaves++;continue;}const m=perfectVelha(b);assert.equal(b[m],'');b[m]='O';visit(b);}}
+visit(Array(9).fill(''));assert.ok(leaves>100);
+console.log('Iris: Evolution backgammon dice rules, bearing off, bot turns, hidden pictograms, multiplayer scoring and unbeatable hard tic tac toe tests passed');
