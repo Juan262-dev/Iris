@@ -1,3 +1,4 @@
+import {studio8Names,packs8} from './studio8.js';
 import {gamao8,removeGamao} from './gamao8.js';
 import {imagem8,removeImagem} from './imagem8.js';
 import {rummi8,removeRummi} from './rummi8.js';
@@ -35,7 +36,7 @@ import {gameCatalogVisual} from './gameVisual.js';
 import { context5,serialGroups,commandToken,alreadyApplied,markApplied,prune5 } from './transaction5.js';
 import { settings, seal, unseal, request } from '../lib/Initialize/cloudStorage.js';
 
-const simple = new Set(['menu','ping','status','saldo','diario','ranking','dado','moeda','quiz','resposta','perfil','sair','grupo','abrir','fechar','figurinha','s','slonga','som','chat','ia','piada','curiosidade','ppt','numero','xadrez','meme','texto','missoes','resgatar','boasvindas','velha','forca','loja','comprar','inventario','nivel','conquistas','regras','definirregras','criar','remover','usar','comandos','diagnostico',...groupCommands,...converterNames,...gameNames,...economyNames,...adminNames,...studioNames,...games3,...social3,...media3Names,...originalMedia,...originalGames,...originalAdmin,...profileCommands,...funNames,...funMediaNames,...games4,tournamentCommand,...admin4,...economy4,...media4,...packCommands,...interface4,...games5,...community5,...media5,collage5,'menutexto','jogos','world',...infinityCommands,...games7,...controls7,...games8,...controls8,'rummimulti','gamao','imagemeacao']);
+const simple = new Set(['menu','ping','status','saldo','diario','ranking','dado','moeda','quiz','resposta','perfil','sair','grupo','abrir','fechar','figurinha','s','slonga','som','chat','ia','piada','curiosidade','ppt','numero','xadrez','meme','texto','missoes','resgatar','boasvindas','velha','forca','loja','comprar','inventario','nivel','conquistas','regras','definirregras','criar','remover','usar','comandos','diagnostico',...groupCommands,...converterNames,...gameNames,...economyNames,...adminNames,...studioNames,...games3,...social3,...media3Names,...originalMedia,...originalGames,...originalAdmin,...profileCommands,...funNames,...funMediaNames,...games4,tournamentCommand,...admin4,...economy4,...media4,...packCommands,...interface4,...games5,...community5,...media5,...studio8Names,'pacotes8',collage5,'menutexto','jogos','world',...infinityCommands,...games7,...controls7,...games8,...controls8,'rummimulti','gamao','imagemeacao']);
 for(const name of retiredGames)simple.delete(name);
 const needsOwner = new Set(['abrir','fechar','criar','remover','definirregras','boasvindas',...groupOwnerCommands,'advertir','advertencias','limparadvertencia','agenda','sugestoes','limparsugestoes','prefixo','backup',...originalAdmin,'backupinfinity']);
 export function parseExtra(text, owner) {
@@ -68,7 +69,7 @@ export function menu(category='') {
     const sections = {
         infinity:infinityMenu,
         geral:'📋 *GERAL*\n:ping — conexão\n:status — situação\n:grupo — participantes\n:regras — regras\n:diagnostico — estado do bot\n:versao | menuimagem | ajuda\n:menupremium | menutexto | ajudacartao comando\nAtalhos: :s, :ping, :menu, :fig',
-        midia:'🖼️ *MÍDIA*\n:s — legenda de imagem ou GIF enviado como documento (até 2 MB para GIF)\n:texto frase — figurinha de texto\n:s — vídeo MP4 (primeiros 10 s, até 10 MB, sem áudio)\n:slonga — primeiros 20 s do MP4, até 15 MB (experimental)\n:som — MP4 com áudio (primeiros 10 s)\n:som 20 — primeiros 20 s com áudio (experimental)\nEnvie com legenda ou responda à mídia autorizada.\n:meme topo | rodapé — legenda de foto\n:imagem — responda a figurinha\n:audio | voz — responda a vídeo ou áudio\n:filtro cinza | sepia | nitido | invertido\n:semfundo | transparente #ffffff — fundo uniforme\n:autor nome — metadados da figurinha\n:trecho 30 — até 20 s a partir de 30 s\n:gif | comprimir — MP4\n:borda #ffffff | :pdf | :montagem — imagem\n:textanim frase — texto animado\n:renomear pacote | autor — figurinha\n:tts frase — voz sintetizada local\n:play piano | :youtube astronomia — pesquisa por tema\n:nasa lua | :pesquisarimagem girassol\n:pacotefig criar nome | adicionar | pegar 1\n:figtexto frase | qrcode texto simples | efeitoanimado brilho | gifvideo\n:animtexto frase | :fundopro | :formatoimagem png\n:colagem novo | adicionar | gerar | apagar\n:videofiltro cinza | :audioefeito eco',
+        midia:'🖼️ *MÍDIA*\n:s — legenda de imagem ou GIF enviado como documento (até 2 MB para GIF)\n:texto frase — figurinha de texto\n:s — vídeo MP4 (primeiros 10 s, até 10 MB, sem áudio)\n:slonga — primeiros 20 s do MP4, até 15 MB (experimental)\n:som — MP4 com áudio (primeiros 10 s)\n:som 20 — primeiros 20 s com áudio (experimental)\nEnvie com legenda ou responda à mídia autorizada.\n:meme topo | rodapé — legenda de foto\n:imagem — responda a figurinha\n:audio | voz — responda a vídeo ou áudio\n:filtro cinza | sepia | nitido | invertido\n:semfundo | transparente #ffffff — fundo uniforme\n:autor nome — metadados da figurinha\n:trecho 30 — até 20 s a partir de 30 s\n:gif | comprimir — MP4\n:borda #ffffff | :pdf | :montagem — imagem\n:textanim frase — texto animado\n:renomear pacote | autor — figurinha\n:tts frase — voz sintetizada local\n:play piano | :youtube astronomia — pesquisa por tema\n:nasa lua | :pesquisarimagem girassol\n:pacotefig criar nome | adicionar | pegar 1\n:figtexto frase | qrcode texto simples | efeitoanimado brilho | gifvideo\n:animtexto frase | :fundopro | :formatoimagem png\n:colagem novo | adicionar | gerar | apagar\n:videofiltro cinza | :audioefeito eco\n:studio8 — Evolution Studio\n:figeditar | :fotofiltro | :meme8 | :fundo8\n:videoeditar | :audioeditar | :cartao8 | :pacotes8',
         jogos:'🎮 *JOGOS*\n:jogos — central completa | solo | grupo | meus | ranking stop\n:velha | forca | quiz\n:resposta 1, 2 ou 3\n:numero — adivinhe o número\n:ppt pedra — pedra, papel ou tesoura\n:dado | moeda\n:xadrez novo medio — jogar contra o bot\n:xadrez desafio | aceitar — multiplayer\nDurante a partida: envie e2e4, e2 e4, Cf3 ou cavalo f3\n:xadrez ajuda — regras, temas e ranking\n:velhadupla desafio | aceitar — multiplayer (casa 1 a 9)\n:quiz ciencia | geografia | geral\n:uno novo | entrar | pv | iniciar | mao — cartas no privado\n:naval desafio | aceitar — tiro a1\n:campeonato entrar | ver\n:uno ranking | stats | gritar\n:damas desafio | aceitar — dama b3 a4\n:memoria novo | entrar — par 2 7\n:stop novo classico 3 90 | entrar | iniciar | pv | resposta | bater | placar | ranking\n:detetive novo | entrar\n:coop novo | entrar | ajudar\n:encoded novo | :inverse novo — palavras\n:domino novo | entrar | pv | iniciar — jogar: :domino 2 e | 2 d | c | p | m\n:unobot novo | mao | pos 1\n:torneiouno novo | entrar | iniciar\n:2048 novo | cima | direita\n:cruzadas novo | :quizmulti novo\n:ludo novo | entrar | dado | mover 1\n:sudoku novo facil|medio|dificil\n:termo novo | tentar amigo\n:revanche termo | :historicopartidas',
         diversao:'💬 *DIVERSÃO*\n:chat oi — diálogo local\n:piada | curiosidade\n:apelido nome | apagar\n:aniversario DD/MM | hoje | apagar\n:menufun — menu visual da diversão\n:fun on | off | lista — participação voluntária\n:tesouro novo | :bingoeducativo novo | :batalhaconhecimento novo\n:gincana novo | :festival desenho | :criatividade\n:historiainterativa novo | :comemoracao',
         fun:funMenuText,
@@ -151,7 +152,7 @@ export function makeFeatures() {
             return name === 'abrir' ? '🌸 Grupo aberto para mensagens.' : '🌸 Grupo restrito a administradores.';
         }
         if (name === 'menufun') return await funMenu();
-        if(media4.includes(name)||media5.includes(name)||infinityMedia.includes(name)){
+        if(media4.includes(name)||media5.includes(name)||studio8Names.includes(name)||infinityMedia.includes(name)){
             if(!actor)return null;const {state}=await readGroup(jid);
             const role=groupConfig(state).roles?.midia&&groupConfig(state).roles.midia!=='todos'?await adminRole(sock,jid,msg,owner):owner?'responsavel':'membro';
             if(!await categoryAllowed(state,'midia',role))return 'Recurso limitado pelo responsável.';
@@ -164,7 +165,7 @@ export function makeFeatures() {
                 if(name==='videoarte')return await professionalMedia(msg,'videofiltro',arg);}
                 catch{return 'Envie uma imagem própria autorizada ou use :cartaoarte texto.';}
             }
-            return media5.includes(name)?professionalMedia(msg,name,arg):newMedia(msg,name,arg);
+            return (media5.includes(name)||studio8Names.includes(name))?professionalMedia(msg,name,arg):newMedia(msg,name,arg);
         }
         if (name === 's' || name === 'figurinha' || name === 'slonga' || name === 'som' || name === 'texto' || name === 'meme' || converterNames.includes(name) || studioNames.includes(name) || media3Names.includes(name) || originalMedia.includes(name) || funMediaNames.includes(name)) {
             const key = jid + ':' + actor;
@@ -188,6 +189,7 @@ export function makeFeatures() {
         const {s,state} = await readGroup(jid);
         const id = hash(s.key, jid + ':' + actor);
         const player = state.players[id];
+        if(name==='pacotes8'){const role=groupConfig(state).roles?.midia&&groupConfig(state).roles.midia!=='todos'?await adminRole(sock,jid,msg,owner):owner?'responsavel':'membro';if(!/^apagar [1-3]$/.test(arg)&&!await categoryAllowed(state,'midia',role))return 'Recurso limitado pelo responsável.';if(!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return null;const result=await packs8({state,id,arg,loadImage:loadPackImage});if(result.changed)await save(s,state);return result.text;}
         if(['gamao','imagemeacao'].includes(name)){if(arg!=='sair'&&!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return null;const result=await (name==='gamao'?gamao8:imagem8)({state,id,arg});if(result.changed)await save(s,state);return result.text;}
         if(name==='rummimulti'){if(arg!=='sair'&&!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return null;const result=await rummi8({state,id,arg,route:unoRoute});if(result.changed)await save(s,state);return result.text;}
         if(games8.includes(name)||controls8.includes(name)){if(arg!=='sair'&&!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return null;const result=await game8({name,arg,state,id,owner});if(result?.changed)await save(s,state);return result?.text??null;}
@@ -348,7 +350,7 @@ export function makeFeatures() {
         if(welcomeCooldown.size>100)welcomeCooldown.delete(welcomeCooldown.keys().next().value);
         return action==='add'&&state.community?.welcomeText?'🌸 '+state.community.welcomeText:message;
     };
-    const readOnlyMedia=new Set(['s','figurinha','slonga','som','texto','meme','menufun',...converterNames,...studioNames,...media3Names,...originalMedia,...funMediaNames,...media4,...media5,...infinityMedia]);
+    const readOnlyMedia=new Set(['s','figurinha','slonga','som','texto','meme','menufun',...converterNames,...studioNames,...media3Names,...originalMedia,...funMediaNames,...media4,...media5,...studio8Names,...infinityMedia]);
     async function execute(input,name,fn,readOnly=false){
         const {jid,actor,sock,msg,owner}=input;
         if(!jid)return null;
