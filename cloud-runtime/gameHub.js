@@ -1,3 +1,4 @@
+import {competitive8} from './competitive8.js';
 import {catalog8,controls8} from './games8.js';
 import {gameStats} from './profileCard.js';
 export const retiredGames=new Set(['rpg','world','mapainfinity','mapainfinty','viajarworld','aventuraworld','offline','explorar','construir','oficina','npc','aventura']);
@@ -54,7 +55,7 @@ Object.assign(catalog,{
 });
 Object.assign(catalog,catalog8,{gamao:['Gamão','ambos','novo','entrar → iniciar; dado; 24 18 6; bar 22 3; 1 fora 1; bot medio'],imagemeacao:['Imagem e Ação','ambos','novo','entrar → iniciar; palpite palavra; dica; solo 5'],rummimulti:['Rummikub multiplayer','grupo','novo','entrar → pv → iniciar; jogar IDs / IDs; reorganizar IDs / IDs; comprar; mao']});
 export const gameCatalog=Object.freeze(catalog);
-export const gameCommands=new Set([...Object.keys(catalog),'resposta','revanche','historicopartidas','tema7','estatisticas7','medalhas7','torneio7','animacao7',...controls8]);
+export const gameCommands=new Set([...Object.keys(catalog),'resposta','revanche','historicopartidas','tema7','estatisticas7','medalhas7','torneio7','animacao7',...controls8,...competitive8]);
 export function gameGuide(k){if(!Object.hasOwn(catalog,k))return null;const [title,mode,start,how]=catalog[k];return '🎮 *'+title+'* • '+mode+'\nComeçar: :'+k+(start?' '+start:'')+'\nComo jogar: '+how+'\nCentral: :jogos';}
 export function gameHub(arg='',state={},id=null){
  const v=String(arg).trim().toLowerCase(),tokens=v.split(/\s+/),k=tokens[1];
