@@ -1,3 +1,4 @@
+import {withGameTheme8,gameTheme8} from './gameTheme8.js';
 import {competitive8,competitiveSnapshot,competitiveApply,competitiveFeature,removeCompetitive8} from './competitive8.js';
 import {studio8Names,packs8} from './studio8.js';
 import {gamao8,removeGamao} from './gamao8.js';
@@ -32,8 +33,8 @@ import { games5,game5,removeGames5 } from './games5.js';
 import { community5,communityFeature5,commandPermitted,progress5,museumDonation,removeCommunity5 } from './community5.js';
 import { media5,collage5,collageFeature5 } from './media5.js';
 import { infinityCommands,infinityGames,infinityMedia,infinityStudy,infinityMenu,infinityFeature,removeInfinity,pruneInfinity,artCard,artPhoto } from './infinity.js';
-import {retiredGames,gameCommands,gameGuide,gameHub,gameHubPage} from './gameHub.js';
-import {gameCatalogVisual} from './gameVisual.js';
+import {retiredGames,gameCommands,gameGuide,gameHub,gameHubPage,gameCatalog} from './gameHub.js';
+import {gameCatalogVisual,visualGameResponse} from './gameVisual.js';
 import { context5,serialGroups,commandToken,alreadyApplied,markApplied,prune5 } from './transaction5.js';
 import { settings, seal, unseal, request } from '../lib/Initialize/cloudStorage.js';
 
@@ -368,7 +369,11 @@ export function makeFeatures() {
             if(gameCommands.has(name)&&!exitAllowed){const required=groupConfig(state).roles?.jogos;const role=owner?'responsavel':required&&required!=='todos'?await adminRole(sock,jid,msg,owner):'membro';if(!await categoryAllowed(state,'jogos',role))return input.shorthand?null:'Jogos limitados pelo responsável.';}
             const before=Object.fromEntries(Object.entries(state.players).map(([k,p])=>[k,[p.xp,p.coins,p.coop5]]));
             const competitiveGame=name==='resposta'?'quiz':name;const competitiveBefore=competitiveSnapshot(state,competitiveGame);
-            return context5.run({jid,data,token,before,competitiveGame,competitiveBefore},fn);
+            return withGameTheme8(gameTheme8(state),()=>context5.run({jid,data,token,before,competitiveGame,competitiveBefore},async()=>{
+              const response=await fn();
+              if(gameTheme8(state)!=='iris'&&typeof response==='string'&&Object.hasOwn(gameCatalog,competitiveGame))return visualGameResponse(competitiveGame,gameCatalog[competitiveGame][0],response).catch(()=>response);
+              return response;
+            }));
         };
         return readOnly?perform():groupSerial(jid,perform);
     }
