@@ -99,6 +99,8 @@ node cloud-runtime/gamao8.test.js
 node cloud-runtime/coop8.test.js
 node --check cloud-runtime/studio8.js
 node cloud-runtime/studio8.test.js
+node --check cloud-runtime/competitive8.js
+node cloud-runtime/competitive8.test.js
 node --check cloud-runtime/inbound7.js
 node cloud-runtime/inbound7.test.js
 cd cloud-runtime
