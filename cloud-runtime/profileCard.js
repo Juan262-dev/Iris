@@ -15,10 +15,13 @@ const themes={
     oceano:{bg:'#102333',panel:'#214156',accent:'#7edaff',label:'Oceano',level:3},
     floresta:{bg:'#142b24',panel:'#27493d',accent:'#a3e6b1',label:'Floresta',level:5},
     aurora:{bg:'#30223e',panel:'#50365c',accent:'#ffc3ea',label:'Aurora',item:'cristal'},
-    dourado:{bg:'#322718',panel:'#4c3b24',accent:'#ffdf90',label:'Dourado',item:'coroa'}
+    dourado:{bg:'#322718',panel:'#4c3b24',accent:'#ffdf90',label:'Dourado',item:'coroa'},
+    neon:{bg:'#091525',panel:'#123b46',accent:'#50e9ce',label:'Neon',cosmetic:'neon'},
+    madeira:{bg:'#291b16',panel:'#60432d',accent:'#e2b47a',label:'Madeira',cosmetic:'madeira'},
+    amoled:{bg:'#080808',panel:'#252525',accent:'#e2e2e2',label:'AMOLED',cosmetic:'amoled'}
 };
-const frames={simples:{color:'#f4efff'},estrela:{color:'#ffdc7c',item:'estrela'},medalha:{color:'#a7e3fa',item:'medalha'},trofeu:{color:'#ffc75b',item:'trofeu'},cristal:{color:'#bb9cff',item:'cristal'},coroa:{color:'#ffe49a',item:'coroa'}};
-const titles={iniciante:{label:'Iniciante'},aprendiz:{label:'Aprendiz',level:2},explorador:{label:'Explorador',level:5},veterano:{label:'Veterano',level:10},colecionador:{label:'Colecionador',item:'estrela'},campeao:{label:'Campeão',wins:3}};
+const frames={simples:{color:'#f4efff'},estrela:{color:'#ffdc7c',item:'estrela'},medalha:{color:'#a7e3fa',item:'medalha'},trofeu:{color:'#ffc75b',item:'trofeu'},cristal:{color:'#bb9cff',item:'cristal'},coroa:{color:'#ffe49a',item:'coroa'},evolution:{color:'#50e9ce',secret:'polivalente'},oculta:{color:'#d8a2ff',secret:'campeao'}};
+const titles={iniciante:{label:'Iniciante'},aprendiz:{label:'Aprendiz',level:2},explorador:{label:'Explorador',level:5},veterano:{label:'Veterano',level:10},colecionador:{label:'Colecionador',item:'estrela'},campeao:{label:'Campeão',wins:3},evolution:{label:'Explorador Evolution',secret:'explorador'},mestre:{label:'Mestre de modalidades',secret:'polivalente'}};
 const level=p=>1+Math.floor((p.xp||0)/10);
 const n=v=>Number.isSafeInteger(v)&&v>=0?v:0;
 const gameLabels={uno:'UNO',xadrez:'Xadrez',velhadupla:'Velha em dupla',velha:'Jogo da velha',naval:'Batalha naval',damas:'Damas',memoria:'Memória',detetive:'Detetive',stop:'Stop',coop:'Cooperativo',rpg:'RPG',aventura:'Aventura',forca:'Forca',numero:'Número',ppt:'Pedra/papel/tesoura',quiz:'Quiz',encoded:'Palavra codificada',inverse:'Palavra invertida',campeonato:'Campeonato',ludo:'Ludo',sudoku:'Sudoku',termo:'Termo',domino:'Dominó',unobot:'UNO solo',cruzadas:'Cruzadas','2048':'2048',quizmulti:'Quiz multiplayer',batalhaconhecimento:'Batalha de conhecimentos',tesouro:'Caça ao tesouro',bingoeducativo:'Bingo educativo',conecta4:'Conecta 4',reversi:'Reversi',mastermind:'Mastermind',nonograma:'Nonograma',rummikub:'Rummikub solo',rummimulti:'Rummikub multiplayer',gamao:'Gamão',imagemeacao:'Imagem e Ação',pontinhos:'Pontinhos',deslizante:'Deslizante',diferencas:'Diferenças',quizmusical:'Quiz musical',investigacao:'Investigação',campominado:'Campo Minado',kenken:'KenKen',kakuro:'Kakuro',mahjong:'Mahjong',cobrinha:'Cobrinha',tetris:'Tetris',quizbandeiras:'Quiz de bandeiras',quizgeografia:'Quiz de geografia',escape:'Escape Room',casos:'Investigação Evolution'};
@@ -40,7 +43,7 @@ export function gameStats(state,id){
     return r;
 }
 const total=(stats,k)=>Object.values(stats).reduce((a,s)=>a+n(s[k]),0);
-const unlocked=(p,stats,entry)=>!!entry&&(!entry.level||level(p)>=entry.level)&&(!entry.item||p.inventory?.[entry.item]===true)&&(!entry.wins||total(stats,'w')>=entry.wins);
+const unlocked=(p,stats,entry)=>!!entry&&(!entry.level||level(p)>=entry.level)&&(!entry.item||p.inventory?.[entry.item]===true)&&(!entry.wins||total(stats,'w')>=entry.wins)&&(!entry.secret||p.secret8?.[entry.secret]===true)&&!entry.cosmetic;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function safeAsset(v,max){
     if(typeof v!=='string'||v.length>max||!/^[A-Za-z0-9+/]+={0,2}$/.test(v))return null;
@@ -69,12 +72,13 @@ export async function ownProfileImage(msg,b,kind){
 }
 export async function renderProfile(state,id){
     const p=state.players[id],card=p.card||{},stats=gameStats(state,id),name=displayName(state,id);
-    const t=Object.hasOwn(themes,card.theme)&&(unlocked(p,stats,themes[card.theme])||p.ownedThemes4?.[card.theme]===true)?themes[card.theme]:themes.iris;
+    const cosmetics=state.evolution8?.profiles?.[id]?.cosmetics||[];
+    const t=Object.hasOwn(themes,card.theme)&&(unlocked(p,stats,themes[card.theme])||p.ownedThemes4?.[card.theme]===true||cosmetics.includes(themes[card.theme].cosmetic))?themes[card.theme]:themes.iris;
     const frame=Object.hasOwn(frames,card.frame)&&unlocked(p,stats,frames[card.frame])?frames[card.frame]:frames.simples;
     const title=Object.hasOwn(titles,card.title)&&unlocked(p,stats,titles[card.title])?titles[card.title].label:'Iniciante';
     const photo=safeAsset(card.photo,14000),banner=safeAsset(card.banner,26000);
     const alias=clean(state.social3?.names?.[id]);
-    const team=Object.entries(state.social3?.teams||{}).find(([,v])=>v.ids?.includes(id))?.[0]||'Nenhuma';
+    const team=Object.values(state.evolution8?.teams||{}).find(v=>v.ids?.includes(id))?.name||Object.entries(state.social3?.teams||{}).find(([,v])=>v.ids?.includes(id))?.[0]||'Nenhuma';
     const format=v=>n(v).toLocaleString('pt-BR');
     const line=(x,y,txt,size=20,color='#f6f1ff',weight='normal')=>'<text x="'+x+'" y="'+y+'" fill="'+color+'" font-size="'+size+'" font-weight="'+weight+'">'+esc(txt)+'</text>';
     const box=(x,y,w,h)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="14" fill="'+t.panel+'"/>';
@@ -83,7 +87,7 @@ export async function renderProfile(state,id){
     const achievements=['Primeiro perfil',...(p.xp>=10?['Aprendiz']:[]),...(p.xp>=50?['Explorador']:[]),...(Object.keys(p.inventory||{}).length?['Colecionador']:[]),...(total(stats,'w')>=3?['Campeão']:[])];
     const body=['<defs><clipPath id="avatar"><circle cx="92" cy="152" r="56"/></clipPath><linearGradient id="banner"><stop stop-color="'+t.panel+'"/><stop offset="1" stop-color="'+t.accent+'"/></linearGradient></defs>','<rect width="720" height="760" rx="22" fill="'+t.bg+'"/>','<rect x="18" y="18" width="684" height="126" rx="14" fill="url(#banner)"/>',banner?img(banner,18,18,684,126,false):'', '<circle cx="92" cy="152" r="61" fill="'+frame.color+'"/>','<circle cx="92" cy="152" r="56" fill="'+t.panel+'"/>',photo?img(photo,36,96,112,112,true):line(68,167,Array.from(name)[0]||'J',42,t.accent,'bold'),line(166,182,name,name.length>24?23:30,'#ffffff','bold'),line(166,210,(alias&&alias!==name?'@'+alias+' • ':'')+title,17,t.accent),line(166,236,'Código '+id.slice(0,6)+'  |  Nível '+level(p),16),'<rect x="24" y="258" width="672" height="10" rx="5" fill="'+t.panel+'"/>','<rect x="24" y="258" width="'+(672*(n(p.xp)%10)/10)+'" height="10" rx="5" fill="'+t.accent+'"/>',line(24,293,format(p.xp)+' XP • '+(10-(n(p.xp)%10))+' XP para o próximo nível',16,t.accent)];
     rows.forEach(([k,v],i)=>{const x=24+i%2*342,y=308+Math.floor(i/2)*76;body.push(box(x,y,330,65),line(x+14,y+20,k,13,t.accent),line(x+14,y+48,clean(v),21,'#fff','bold'));});
-    body.push(box(24,540,672,95),line(40,562,'ESTATÍSTICAS DE JOGOS',13,t.accent),line(40,595,'Vitórias '+total(stats,'w')+'  |  Derrotas '+total(stats,'l')+'  |  Empates '+total(stats,'d'),19),line(40,620,'Cooperação '+(p.coop5||0)+'  •  Itens '+Object.keys(p.inventory||{}).length,17));
+    body.push(box(24,540,672,95),line(40,562,'ESTATÍSTICAS DE JOGOS',13,t.accent),line(40,595,'Vitórias '+total(stats,'w')+'  |  Derrotas '+total(stats,'l')+'  |  Empates '+total(stats,'d'),19),line(40,620,'Cooperação '+(p.coop5||0)+'  •  Segredos '+Object.values(p.secret8||{}).filter(v=>v===true).length+'/3',17));
     body.push(line(24,666,'CONQUISTAS',13,t.accent),line(24,695,achievements.slice(0,3).join('  •  '),18),line(24,720,achievements.slice(3).join('  •  '),18),line(24,746,'ÍRIS CLOUD  •  Perfil virtual • '+(card.public===true?'Compartilhável':'Somente sob comando do titular'),12,t.accent));
     const image=await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="720" height="760"><g font-family="sans-serif">'+body.join('')+'</g></svg>')).png().toBuffer();
     return {image,caption:'🌸 Perfil de '+name+' • código '+id.slice(0,6)+'\n:perfilstats — estatísticas por jogo. Moedas exclusivamente virtuais.'};
@@ -129,8 +133,8 @@ export async function profileFeature({name,arg='',state,id,rawName,loadAsset}){
     const config=name==='perfiltema'?[themes,'theme']:name==='perfilmoldura'?[frames,'frame']:name==='perfiltitulo'?[titles,'title']:null;
     if(!config)return out(null);
     const [options,key]=config;
-    const allowed=(k,v)=>unlocked(p,stats,v)||key==='theme'&&p.ownedThemes4?.[k]===true;
-    if(!arg)return out('Opções:\n'+Object.entries(options).map(([k,v])=>k+' — '+(allowed(k,v)?'disponível':v.level?'nível '+v.level:v.item?'item '+v.item:v.wins?v.wins+' vitórias':'bloqueado')).join('\n'));
+    const allowed=(k,v)=>unlocked(p,stats,v)||key==='theme'&&(p.ownedThemes4?.[k]===true||(state.evolution8?.profiles?.[id]?.cosmetics||[]).includes(v.cosmetic));
+    if(!arg)return out('Opções:\n'+Object.entries(options).map(([k,v])=>k+' — '+(allowed(k,v)?'disponível':v.level?'nível '+v.level:v.item?'item '+v.item:v.wins?v.wins+' vitórias':v.cosmetic?'loja8':v.secret?'conquista secreta':'bloqueado')).join('\n'));
     if(!Object.hasOwn(options,arg)||!allowed(arg,options[arg]))return out('Opção indisponível. Use :'+name+' para consultar requisitos.');
     card[key]=arg;return out('Personalização equipada: '+arg+'.',true);
 }
