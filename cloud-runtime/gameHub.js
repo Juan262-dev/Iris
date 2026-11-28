@@ -1,3 +1,4 @@
+import {catalog8,controls8} from './games8.js';
 import {gameStats} from './profileCard.js';
 export const retiredGames=new Set(['rpg','world','mapainfinity','mapainfinty','viajarworld','aventuraworld','offline','explorar','construir','oficina','npc','aventura']);
 const catalog={
@@ -51,8 +52,9 @@ Object.assign(catalog,{
  quizmusical:['Quiz musical por pistas','solo','novo','1, 2 ou 3; mesa'],
  investigacao:['Investigação cooperativa','grupo','novo','entrar → iniciar; 1, 2 ou 3; turnos']
 });
+Object.assign(catalog,catalog8);
 export const gameCatalog=Object.freeze(catalog);
-export const gameCommands=new Set([...Object.keys(catalog),'resposta','revanche','historicopartidas','tema7','estatisticas7','medalhas7','torneio7','animacao7']);
+export const gameCommands=new Set([...Object.keys(catalog),'resposta','revanche','historicopartidas','tema7','estatisticas7','medalhas7','torneio7','animacao7',...controls8]);
 export function gameGuide(k){if(!Object.hasOwn(catalog,k))return null;const [title,mode,start,how]=catalog[k];return '🎮 *'+title+'* • '+mode+'\nComeçar: :'+k+(start?' '+start:'')+'\nComo jogar: '+how+'\nCentral: :jogos';}
 export function gameHub(arg='',state={},id=null){
  const v=String(arg).trim().toLowerCase(),tokens=v.split(/\s+/),k=tokens[1];
@@ -67,8 +69,8 @@ const catalogSections={
  solo:Object.keys(catalog).filter(k=>['solo','ambos'].includes(catalog[k][1])),
  grupo:Object.keys(catalog).filter(k=>['grupo','ambos'].includes(catalog[k][1])),
  tabuleiro:['uno','unobot','domino','xadrez','damas','naval','velha','velhadupla','ludo','imobiliario','trilha','conecta4','reversi','pontinhos','rummikub'],
- logica:['memoria','sudoku','termo','2048','forca','numero','cruzadas','encoded','inverse','adivinha','mastermind','nonograma','deslizante','diferencas'],
- estudos:['stop','quiz','quizmulti','batalhaconhecimento','bingoeducativo','detetive','tesouro','quizmusical','investigacao'],
+ logica:['memoria','sudoku','termo','2048','forca','numero','cruzadas','encoded','inverse','adivinha','mastermind','nonograma','deslizante','diferencas','campominado','kenken','kakuro','mahjong','cobrinha','tetris'],
+ estudos:['stop','quiz','quizmulti','batalhaconhecimento','bingoeducativo','detetive','tesouro','quizmusical','investigacao','quizbandeiras','quizgeografia','escape','casos'],
  equipe:['coop','expedicao','reliquia','campeonato','torneiouno','torneio7'],
  rapidos:['ppt','dado','moeda']
 };
