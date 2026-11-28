@@ -1,5 +1,6 @@
 // Only message IDs actually sent by this bot are eligible. No quoted message contents are trusted.
 const patterns={
+ rummimulti:/^(?:jogar|reorganizar) [0-9 /]+$|^(c|p|comprar|passar)$/,
  campominado:/^(?:f )?[a-f][1-6]$/,kenken:/^[a-d][1-4] [0-4]$|^conferir$/,kakuro:/^[a-c][1-3] [0-9]$|^conferir$/,mahjong:/^[a-f][1-4] [a-f][1-4]$/,cobrinha:/^[cbed]$/,tetris:/^[edrb]$|^soltar$/,quizbandeiras:/^[123]$/,quizgeografia:/^[123]$/,escape:/^[123]$/,casos:/^[123]$/,
  conecta4:/^[1-7]$/,reversi:/^[a-h][1-8]$/,pontinhos:/^[hv][1-4][1-4]$/,
  mastermind:/^[1-6]{4}$/,nonograma:/^(?:x )?[a-e][1-5]$|^conferir$/,rummikub:/^[1-9] [1-9] [1-9]$/,
@@ -12,13 +13,13 @@ const patterns={
  imobiliario:/^[123]$/,trilha:/^[123]$/,expedicao:/^[123]$/,reliquia:/^[123]$/,
  damas:/^[a-h][1-8] [a-h][1-8]$/,xadrez:/^[a-h][1-8][a-h][1-8][qrbn]?$/
 };
-const shared=new Set(['escape','casos','conecta4','reversi','pontinhos','investigacao','domino','naval','velhadupla','ludo','memoria','quiz','quizmulti','batalhaconhecimento','bingoeducativo','detetive','imobiliario','trilha','expedicao','reliquia','damas','xadrez']);
+const shared=new Set(['rummimulti','escape','casos','conecta4','reversi','pontinhos','investigacao','domino','naval','velhadupla','ludo','memoria','quiz','quizmulti','batalhaconhecimento','bingoeducativo','detetive','imobiliario','trilha','expedicao','reliquia','damas','xadrez']);
 export function makeGameQuotes({clock=Date.now,limit=360,ttl=300000}={}){
  const map=new Map(),latest=new Map();
  function prune(){for(const [key,r] of map)if(r.expires<=clock()){map.delete(key);if(latest.get(r.scope)===key)latest.delete(r.scope);}while(map.size>=limit){const key=map.keys().next().value,r=map.get(key);map.delete(key);if(latest.get(r.scope)===key)latest.delete(r.scope);}}
  return {
  bind(jid,id,name,actor){if(!jid?.endsWith('@g.us')||typeof id!=='string'||!id||id.length>200||!Object.hasOwn(patterns,name)||!actor)return false;prune();const scope=jid+'|'+name+'|'+(shared.has(name)?'group':actor),key=jid+'|'+id,old=latest.get(scope);if(old)map.delete(old);map.set(key,{jid,name,actor,scope,expires:clock()+ttl});latest.set(scope,key);return true;},
- resolve(jid,message,actor){if(!jid?.endsWith('@g.us')||!actor)return null;prune();const v=message?.extendedTextMessage,id=v?.contextInfo?.stanzaId;if(typeof id!=='string'||typeof v?.text!=='string'||v.text.length>80)return null;const record=map.get(jid+'|'+id);if(!record||(!shared.has(record.name)&&record.actor!==actor))return null;const arg=v.text.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/\s+/g,' ');if(!patterns[record.name].test(arg))return null;return {name:record.name==='quiz'?'resposta':record.name,arg};},
+ resolve(jid,message,actor){if(!jid?.endsWith('@g.us')||!actor)return null;prune();const v=message?.extendedTextMessage,id=v?.contextInfo?.stanzaId;if(typeof id!=='string'||typeof v?.text!=='string'||v.text.length>500)return null;const record=map.get(jid+'|'+id);if(!record||(!shared.has(record.name)&&record.actor!==actor))return null;const arg=v.text.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/\s+/g,' ');if(arg.length>(record.name==='rummimulti'?500:80)||!patterns[record.name].test(arg))return null;return {name:record.name==='quiz'?'resposta':record.name,arg};},
  revoke(jid){for(const [key,r] of map)if(r.jid===jid){map.delete(key);latest.delete(r.scope);}}
  };
 }
