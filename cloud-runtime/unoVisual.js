@@ -1,3 +1,4 @@
+import {legacyPalette8} from './gameTheme8.js';
 import sharp from 'sharp';
 export const validUnoRoute=v=>typeof v==='string'&&/^[0-9]{5,20}@(s\.whatsapp\.net|lid)$/.test(v);
 export function unoRoute(raw){
@@ -30,14 +31,14 @@ export function privateUnoSvg(cards,page=0){
     return svg(500,100+Math.max(1,Math.ceil(part.length/4))*162,body.join(''));
 }
 export async function unoPublic(g,caption){
-    return {image:await sharp(publicUnoSvg(g)).png().toBuffer(),caption};
+    return {image:await sharp(legacyPalette8(publicUnoSvg(g))).png().toBuffer(),caption};
 }
 export async function unoPrivate(g,id){
     const route=g.routes?.[id];
     if(!validUnoRoute(route)||!g.ids.includes(id)||!Array.isArray(g.hands[id]))return [];
     const cards=g.hands[id],out=[];
     for(let page=0;page<Math.max(1,Math.ceil(cards.length/24));page++){
-        const image=await sharp(privateUnoSvg(cards,page)).png().toBuffer();
+        const image=await sharp(legacyPalette8(privateUnoSvg(cards,page))).png().toBuffer();
         const codes=cards.slice(page*24,(page+1)*24).map((c,i)=>(page*24+i+1)+': '+c).join(', ');
         out.push({to:route,content:{image,caption:'🃏 Sua mão de UNO — '+label(id)+'\n'+codes+'\nJogue no grupo: pos 1, verde 7, carta c4 azul ou comprar carta. Página '+(page+1)+'/'+Math.max(1,Math.ceil(cards.length/24))}});
     }
