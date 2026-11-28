@@ -1,3 +1,4 @@
+import {unoRoute} from './unoVisual.js';
 import sharp from 'sharp';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
@@ -56,7 +57,7 @@ export async function background8(input,arg=''){
  const rgb=i=>[data[4*i],data[4*i+1],data[4*i+2]];
  const sample=[0,w-1,(h-1)*w,w*h-1].filter(i=>data[4*i+3]>0).map(rgb);
  const colors=m[1].toLowerCase()==='auto'?sample:[[0,2,4].map(i=>parseInt(m[1].replace('#','').slice(i,i+2),16))];
- if(!colors.length)return {image:await sharp(data,{raw:{width:w,height:h,channels:4}}).png().toBuffer(),caption:'Imagem já possui bordas transparentes.'};
+ if(!colors.length)return {document:await sharp(data,{raw:{width:w,height:h,channels:4}}).png().toBuffer(),mimetype:'image/png',fileName:'iris-fundo.png',caption:'Imagem já possui bordas transparentes.'};
  const seen=new Uint8Array(w*h),q=new Int32Array(w*h);let read=0,write=0;
  function visit(i){if(seen[i])return;seen[i]=1;const p=4*i;let d=Infinity;for(const c of colors)d=Math.min(d,Math.max(Math.abs(c[0]-data[p]),Math.abs(c[1]-data[p+1]),Math.abs(c[2]-data[p+2])));if(data[p+3]===0||d<=tol){data[p+3]=Math.round(data[p+3]*Math.max(0,Math.min(1,(d-tol*.6)/(tol*.4))));q[write++]=i;}}
  for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x);}for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1);}
@@ -97,11 +98,13 @@ export async function card8(arg){
  const dst=join(d,'out.mp4');await ff(['-threads','1','-framerate','4','-i',join(d,'f%d.png'),'-c:v','libx264','-pix_fmt','yuv420p','-an','-threads','1','-movflags','+faststart',dst]);return {video:await bounded(dst,1500000),gifPlayback:true,caption:'Cartão animado • '+clean(title,42)};});
 }
 async function direct(msg,b,type,max){
- const m=msg?.message?.[type+'Message'];if(!m||m.viewOnce||m.contextInfo?.expiration||Number(m.fileLength||0)>max)throw Error('media');
+ let m=msg?.message?.[type+'Message'];
+ if(!m&&type==='audio'){const ctx=msg?.message?.extendedTextMessage?.contextInfo,who=unoRoute(msg?.key?.participant),quoted=unoRoute(ctx?.participant);if(who&&quoted===who&&ctx?.stanzaId&&!ctx.expiration&&(!ctx.remoteJid||ctx.remoteJid===msg.key.remoteJid))m=ctx.quotedMessage?.audioMessage;}
+ if(!m||m.viewOnce||m.contextInfo?.expiration||Number(m.fileLength||0)>max)throw Error('media');
  if(m.url){const u=new URL(m.url);if(u.protocol!=='https:'||u.username||u.password||u.port||!(u.hostname==='whatsapp.net'||u.hostname.endsWith('.whatsapp.net')))throw Error('url');}
  const stream=await b.downloadContentFromMessage(m,type),parts=[];let n=0;for await(const c of stream){n+=c.length;if(n>max){stream.destroy?.();throw Error('size');}parts.push(c);}return {data:Buffer.concat(parts),mime:m.mimetype};
 }
-export const studioGuide='🎨 Evolution Studio\nEnvie imagem própria/autorizada na legenda:\n:figeditar circular | texto\n:fotofiltro quente 75\n:meme8 quadrinho | topo | rodapé\n:fundo8 auto 25\nVídeo MP4 direto: :videoeditar cortar 0 10 | girar | espelho | quadrado | mudo | velocidade 2\nÁudio direto: :audioeditar cortar 0 10 | volume 125 | velocidade 1.5 | fade | limpar\n:cartao8 festa | Parabéns! | Muitas felicidades\n:pacotes8 criar nome';
+export const studioGuide='🎨 Evolution Studio\nEnvie imagem própria/autorizada na legenda:\n:figeditar circular | texto\n:fotofiltro quente 75\n:meme8 quadrinho | topo | rodapé\n:fundo8 auto 25\nVídeo MP4 direto: :videoeditar cortar 0 10 | girar | espelho | quadrado | mudo | velocidade 2\nResponda ao seu próprio áudio: :audioeditar cortar 0 10 | volume 125 | velocidade 1.5 | fade | limpar\n:cartao8 festa | Parabéns! | Muitas felicidades\n:pacotes8 criar nome';
 export async function studioFeature8(msg,b,name,arg){
  try{
  if(name==='studio8')return studioGuide;
@@ -123,7 +126,7 @@ export async function packs8({state,id,arg='',loadImage}){
  if(!cmd||cmd==='listar')return out('Pacotes Evolution (até 3, 5 figurinhas cada):\n'+packs.map((x,i)=>(i+1)+'. '+x.name+' • '+x.items.length+'/5').join('\n')+'\n:pacotes8 criar nome | adicionar 1 | pegar 1 1 | remover 1 1 | apagar 1');
  const m=/^(adicionar|pegar|remover|apagar) ([1-3])(?: ([1-5]))?$/.exec(cmd);if(!m||!packs[Number(m[2])-1])return out('Pacote inválido.');const pack=packs[Number(m[2])-1],i=Number(m[3])-1;
  if(m[1]==='apagar'&&!m[3]){packs.splice(Number(m[2])-1,1);return out('Pacote apagado.',true);}
- if(m[1]==='adicionar'&&!m[3]){if(pack.items.length>=5)return out('Pacote cheio.');try{const input=await loadImage(),data=await sharp(input,{limitInputPixels:12000000}).resize(384,384,{fit:'contain',background:{r:0,g:0,b:0,alpha:0}}).webp({quality:30}).toBuffer(),v=data.toString('base64');const used=Object.values(state.players).reduce((n,p)=>n+(p.packs8||[]).reduce((s,x)=>s+x.items.reduce((a,v)=>a+v.length,0),0),0);if(v.length>60000||used+v.length>400000)return out('Limite de armazenamento.');pack.items.push(v);return out('Figurinha '+pack.items.length+' salva.',true);}catch{return out('Envie imagem própria na legenda.');}}
+ if(m[1]==='adicionar'&&!m[3]){if(pack.items.length>=5)return out('Pacote cheio.');try{const input=await loadImage(),data=await sharp(input,{limitInputPixels:12000000}).resize(512,512,{fit:'contain',background:{r:0,g:0,b:0,alpha:0}}).webp({quality:25}).toBuffer(),v=data.toString('base64');const used=Object.values(state.players).reduce((n,p)=>n+(p.packs8||[]).reduce((s,x)=>s+x.items.reduce((a,v)=>a+v.length,0),0),0);if(v.length>60000||used+v.length>400000)return out('Limite de armazenamento.');pack.items.push(v);return out('Figurinha '+pack.items.length+' salva.',true);}catch{return out('Envie imagem própria na legenda.');}}
  if(!pack.items[i])return out('Figurinha inválida.');
  if(m[1]==='remover'){pack.items.splice(i,1);return out('Figurinha removida.',true);}
  if(m[1]==='pegar')return out(await stickerAuthor(Buffer.from(pack.items[i],'base64'),'Íris Cloud',pack.name));
