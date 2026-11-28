@@ -39,11 +39,11 @@ const catalog={
  moeda:['Cara ou coroa','solo','','resultado aleatório, sem apostas']
 };
 catalog.torneiouno=['Torneio UNO','grupo','novo','entrar → iniciar'];
-catalog.torneio7=['Torneio Conecta 4','grupo','novo','entrar → iniciar; ver; cancelar'];
+catalog.torneio7=['Torneio de tabuleiro','grupo','novo conecta4','novo conecta4|reversi|pontinhos; entrar → tempo 60 → iniciar; ver; cancelar'];
 Object.assign(catalog,{
- conecta4:['Conecta 4','ambos','novo','entrar → iniciar; 1–7; bot facil|medio|dificil; tempo 60; assistir; revanche'],
- reversi:['Reversi','ambos','novo','entrar → iniciar; d3; bot facil|medio|dificil; tempo 60; assistir; revanche'],
- pontinhos:['Jogo dos pontinhos','ambos','novo','entrar → iniciar; h11 ou v11; bot medio; tempo 60; revanche'],
+ conecta4:['Conecta 4','ambos','novo','entrar → iniciar; 1–7; bot facil|medio|dificil; coop medio; tempo 60; assistir; revanche'],
+ reversi:['Reversi','ambos','novo','entrar → iniciar; d3; bot facil|medio|dificil; coop medio; tempo 60; assistir; revanche'],
+ pontinhos:['Jogo dos pontinhos','ambos','novo','entrar → iniciar; h11 ou v11; bot medio; coop medio; tempo 60; revanche'],
  mastermind:['Mastermind','solo','novo','1234 (4 números de 1 a 6); mesa; revanche'],
  nonograma:['Nonograma','solo','novo','a1; x a1; conferir; mesa'],
  rummikub:['Rummikub solo','solo','novo','1 2 3 (três posições); desafio de trincas e sequências'],
