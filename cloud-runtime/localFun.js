@@ -20,6 +20,11 @@ export function localReply(arg) {
 }
 const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 export const winner = b => wins.some(a=>a.every(i=>b[i]==='X'))?'X':wins.some(a=>a.every(i=>b[i]==='O'))?'O':null;
+export function perfectVelha(board){
+ const b=board.slice();
+ function score(side,depth){const w=winner(b);if(w==='O')return 10-depth;if(w==='X')return depth-10;if(b.every(Boolean))return 0;let best=side==='O'?-Infinity:Infinity;for(let i=0;i<9;i++)if(!b[i]){b[i]=side;const n=score(side==='O'?'X':'O',depth+1);b[i]='';best=side==='O'?Math.max(best,n):Math.min(best,n);}return best;}
+ let best=-Infinity,move;for(const i of [4,0,2,6,8,1,3,5,7])if(!b[i]){b[i]='O';const n=score('X',1);b[i]='';if(n>best){best=n;move=i;}}return move;
+}
 const boardText = b => [0,3,6].map(start=>b.slice(start,start+3).map((v,i)=>v==='X'?'❌':v==='O'?'⭕':String(start+i+1)).join(' │ ')).join('\n');
 const words = ['PLANETA','ESCOLA','CADERNO','FLORESTA','OCEANO','JANELA','FUTEBOL','AMIZADE','MUSICA','BIBLIOTECA','GIRASSOL','HORIZONTE','CHOCOLATE','ABACAXI','BORBOLETA','GEOLOGIA','TELESCOPIO','CACHOEIRA','ORQUESTRA','MONTANHA','PRIMAVERA','LANTERNA','BICICLETA','AQUARELA','CIRCUITO','PLANICIE','CAMELO','JASMIM'];
 export function makeLocalGames(games = new Map()) {
@@ -38,7 +43,7 @@ export function makeLocalGames(games = new Map()) {
             if(winner(b)==='X'){games.delete(key);return boardText(b)+'\nVocê venceu!';}
             const free=b.map((v,i)=>v? -1:i).filter(i=>i>=0);
             if(!free.length){games.delete(key);return boardText(b)+'\nEmpate!';}
-            const canWin=side=>free.find(i=>{const trial=b.slice();trial[i]=side;return winner(trial)===side;});const best=g.level==='facil'?undefined:canWin('O')??canWin('X')??(g.level==='dificil'&&!b[4]?4:undefined);b[best??free[randomInt(free.length)]]='O';
+            const canWin=side=>free.find(i=>{const trial=b.slice();trial[i]=side;return winner(trial)===side;});const best=g.level==='dificil'?perfectVelha(b):g.level==='facil'?undefined:canWin('O')??canWin('X');b[best??free[randomInt(free.length)]]='O';
             if(winner(b)==='O'||b.every(Boolean)){games.delete(key);return boardText(b)+(winner(b)?'\nÍris venceu!':'\nEmpate!');}
             put(key,{b,level:g.level||'medio'});return boardText(b)+'\nSua vez!';
         }
