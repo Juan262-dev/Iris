@@ -1,5 +1,6 @@
 // Only message IDs actually sent by this bot are eligible. No quoted message contents are trusted.
 const patterns={
+ gamao:/^(?:dado|d|(?:bar|[1-9]|1[0-9]|2[0-4]) (?:fora|[1-9]|1[0-9]|2[0-4])(?: [1-6])?)$/,imagemeacao:/^palpite [a-z ]{2,40}$|^dica$/,
  rummimulti:/^(?:jogar|reorganizar) [0-9 /]+$|^(c|p|comprar|passar)$/,
  campominado:/^(?:f )?[a-f][1-6]$/,kenken:/^[a-d][1-4] [0-4]$|^conferir$/,kakuro:/^[a-c][1-3] [0-9]$|^conferir$/,mahjong:/^[a-f][1-4] [a-f][1-4]$/,cobrinha:/^[cbed]$/,tetris:/^[edrb]$|^soltar$/,quizbandeiras:/^[123]$/,quizgeografia:/^[123]$/,escape:/^[123]$/,casos:/^[123]$/,
  conecta4:/^[1-7]$/,reversi:/^[a-h][1-8]$/,pontinhos:/^[hv][1-4][1-4]$/,
@@ -13,7 +14,7 @@ const patterns={
  imobiliario:/^[123]$/,trilha:/^[123]$/,expedicao:/^[123]$/,reliquia:/^[123]$/,
  damas:/^[a-h][1-8] [a-h][1-8]$/,xadrez:/^[a-h][1-8][a-h][1-8][qrbn]?$/
 };
-const shared=new Set(['rummimulti','escape','casos','conecta4','reversi','pontinhos','investigacao','domino','naval','velhadupla','ludo','memoria','quiz','quizmulti','batalhaconhecimento','bingoeducativo','detetive','imobiliario','trilha','expedicao','reliquia','damas','xadrez']);
+const shared=new Set(['gamao','imagemeacao','rummimulti','escape','casos','conecta4','reversi','pontinhos','investigacao','domino','naval','velhadupla','ludo','memoria','quiz','quizmulti','batalhaconhecimento','bingoeducativo','detetive','imobiliario','trilha','expedicao','reliquia','damas','xadrez']);
 export function makeGameQuotes({clock=Date.now,limit=360,ttl=300000}={}){
  const map=new Map(),latest=new Map();
  function prune(){for(const [key,r] of map)if(r.expires<=clock()){map.delete(key);if(latest.get(r.scope)===key)latest.delete(r.scope);}while(map.size>=limit){const key=map.keys().next().value,r=map.get(key);map.delete(key);if(latest.get(r.scope)===key)latest.delete(r.scope);}}
