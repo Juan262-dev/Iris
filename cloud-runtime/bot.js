@@ -314,7 +314,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
                     if(!accepted)response='🌸 Fila de mídia ocupada. Tente novamente em instantes.';
                     else continue;
                 } else if (extra) {
-                    try { if(privateGames8.has(extra.name)&&/^(novo|desafio|iniciar|sair|pv)(?: |$)/.test(extra.arg))privateQuotes.revoke(jid,extra.name);response = await runFeature(extra,jid,actor,msg,owner); }
+                    try { if(privateGames8.has(extra.name)&&/^(novo|desafio|iniciar|sair)(?: |$)/.test(extra.arg))privateQuotes.revoke(jid,extra.name);response = await runFeature(extra,jid,actor,msg,owner); }
                     catch { response = '🌸 Não foi possível executar este comando. Tente novamente.'; incrementRuntime('errors');console.error('Iris: individual command failed'); }
                 }
                 if(!closed&&response){
