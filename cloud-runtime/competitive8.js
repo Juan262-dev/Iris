@@ -1,3 +1,4 @@
+import {randomBytes} from 'node:crypto';
 import {gameStats} from './profileCard.js';
 import {game7Visual} from './gameVisual.js';
 const allowed=new Set('uno xadrez velhadupla velha naval damas memoria detetive stop coop forca numero ppt quiz encoded inverse campeonato ludo sudoku termo domino unobot cruzadas 2048 quizmulti batalhaconhecimento tesouro bingoeducativo conecta4 reversi mastermind nonograma rummikub rummimulti gamao imagemeacao pontinhos deslizante diferencas quizmusical investigacao campominado kenken kakuro mahjong cobrinha tetris quizbandeiras quizgeografia escape casos'.split(' '));
@@ -17,7 +18,7 @@ export function competitiveApply(state,game,before,now=Date.now()){
  p.points=Math.min(100000,p.points+earned);p.games[game]=Math.min(10000,(p.games[game]||0)+w+draw+c);
  // Points already earned stay with the team; joining later does not transfer them.
  const team=Object.entries(state.evolution8?.teams||{}).find(([,t])=>t.ids.includes(id));
- if(team&&earned){const key=team[1].seasonId||null;if(key&&/^[a-f0-9]{16}$/.test(key)){const row=d.teams[key]??={name:team[1].name,points:0};row.points=Math.min(100000,row.points+earned);}}
+ if(team&&earned){const key=team[1].seasonId??=randomBytes(8).toString('hex');if(key&&/^[a-f0-9]{16}$/.test(key)){const row=d.teams[key]??={name:team[1].name,points:0};row.points=Math.min(100000,row.points+earned);}}
  const secret=state.players[id].secret8??={};
  const wins=Object.values(gameStats(state,id)).reduce((s,r)=>s+(r.w||0),0);
  const solved=Object.entries(gameStats(state,id)).filter(([k,r])=>allowed.has(k)&&(r.w||r.c)).length;
