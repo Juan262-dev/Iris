@@ -1,6 +1,6 @@
 import {randomInt,randomBytes} from 'node:crypto';
 import {recordGame,gameStats} from './profileCard.js';
-import {game7Visual,diceAnimation7} from './gameVisual.js';
+import {game7Visual,diceAnimation7,publicMoveAnimation8} from './gameVisual.js';
 export const games7=['conecta4','reversi','mastermind','nonograma','rummikub','pontinhos','deslizante','diferencas','quizmusical','investigacao'];
 export const controls7=['tema7','estatisticas7','medalhas7','torneio7','animacao7'];
 const dual=new Set(['conecta4','reversi','pontinhos']),shared=new Set([...dual,'investigacao']);
@@ -11,7 +11,10 @@ const normalize=s=>String(s||'').normalize('NFD').replace(/\p{M}/gu,'').trim().t
 const shuffle=(a,choose)=>{for(let i=a.length-1;i>0;i--){const j=choose(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 const bounded=(n,a,b)=>Math.max(a,Math.min(b,n));
 const base=state=>state.game7??={matches:{},history:{},theme:'iris',rematches:{}};
-const tag=(g,k)=>k===bot?'Íris':'Jogador '+(g.ids.indexOf(k)+1);
+const tag=(g,k)=>k===bot?'Íris':g.coopIds?.includes(k)?'Equipe humana':'Jogador '+(g.ids.indexOf(k)+1);
+const participant=(g,id)=>g.ids.includes(id)||g.coopIds?.includes(id);
+const tournamentGame=t=>dual.has(t?.game)?t.game:'conecta4';
+const clearTournament=d=>{const k=tournamentGame(d.tournament);if(d.matches[k]?.tournament7)delete d.matches[k];delete d.tournament;};
 const rowcol=(s,n)=>{const m=/^([a-h])([1-8])$/.exec(s);if(!m)return -1;const c=m[1].charCodeAt(0)-97,r=Number(m[2])-1;return c<n&&r<n?r*n+c:-1;};
 const coord=(i,n)=>String.fromCharCode(97+i%n)+(Math.floor(i/n)+1);
 function c4win(b,side){for(let r=0;r<6;r++)for(let c=0;c<7;c++)if(b[r*7+c]===side)for(const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]){if(Array.from({length:4},(_,j)=>[r+dr*j,c+dc*j]).every(([y,x])=>y>=0&&y<6&&x>=0&&x<7&&b[y*7+x]===side))return true;}return false;}
@@ -51,7 +54,8 @@ function init(name,g,choose){
 }
 function publicView(name,g){
  let view={title:titles[name],sub:g.done?'Partida concluída':g.started?(dual.has(name)?'Vez: '+tag(g,g.ids[g.turn]):'Jogadas: '+g.moves):'Sala de espera',command:':'+name,lines:[]};
- if(!g.started){view.lines=['Participantes: '+g.ids.length+'/2','Outro jogador: :'+name+' entrar','Criador: :'+name+' iniciar',...(dual.has(name)?['Solo: :'+name+' bot medio','Tempo: :'+name+' tempo 60']:[])];return view;}
+ if(!g.started){view.lines=['Participantes: '+(g.coopIds?.length||g.ids.length)+'/2','Outro jogador: :'+name+' entrar','Criador: :'+name+' iniciar',...(dual.has(name)?['Solo: :'+name+' bot medio','Tempo: :'+name+' tempo 60']:[])];return view;}
+ if(g.coopIds){view.lines.push('Equipe de dois jogadores contra a Íris. Vez humana: integrante '+((g.coopTurn||0)+1));}
  if(g.deadline&&!g.done)view.lines.push('Prazo do turno: '+g.seconds+' s • até '+new Date(g.deadline).toISOString().slice(11,19)+' UTC');
  if(name==='conecta4'){view.grid={cols:7,rows:6,values:g.b.map(v=>v?String(v):''),kind:'discs'};view.lines.push('Escolha uma coluna de 1 a 7.');}
  if(name==='reversi'){view.grid={cols:8,rows:8,values:g.b.map(v=>v?String(v):''),kind:'discs',marks:rMoves(g.b,g.turn+1),coords:true};view.lines.push('Peças: '+g.b.filter(v=>v===1).length+' × '+g.b.filter(v=>v===2).length,'Escolha uma casa marcada, ex.: d3.');}
@@ -66,10 +70,10 @@ function publicView(name,g){
 }
 async function image(name,g,theme,notice=''){const view=publicView(name,g);if(notice)view.lines.unshift(notice);return game7Visual(view,theme);}
 const duration=(g,now)=>{g.deadline=g.seconds?now+g.seconds*1000:0;g.expires=now+day;};
-function tournamentMatch(d,t,ids,now){const g={ids:ids.slice(),started:false,difficulty:'medio',seconds:120,expires:now+day,turn:0,match:randomBytes(8).toString('hex'),tournament7:true};init('conecta4',g,randomInt);duration(g,now);d.matches.conecta4=g;return g;}
-function tournamentAdvance(d,g,winner,now){const t=d.tournament;if(!g.tournament7||t?.phase!=='playing')return '';const pair=t.pairs[t.index];if(!pair||pair.some((id,i)=>id!==g.ids[i]))return '';if(winner===null){t.draws=(t.draws||0)+1;if(t.draws>=3){t.phase='cancelled';return ' • Torneio encerrado após três empates na mesma partida.';}tournamentMatch(d,t,pair,now);return ' • Empate: partida repetida automaticamente. :conecta4 mesa';}t.draws=0;t.winners.push(winner);if(t.index===0){t.index=1;tournamentMatch(d,t,t.pairs[1],now);return ' • Segunda semifinal iniciada. :conecta4 mesa';}if(t.index===1){t.index=2;t.pairs.push(t.winners.slice(0,2));tournamentMatch(d,t,t.pairs[2],now);return ' • Final iniciada. :conecta4 mesa';}t.phase='done';t.champion=winner;return ' • Campeão: participante '+(t.ids.indexOf(winner)+1)+' do torneio!';}
-function finish(db,state,key,name,g,winner,now,notice){g.done=true;g.deadline=0;g.expires=now+3600000;g.result=notice;db.rematches[key]={ids:g.ids.slice(),difficulty:g.difficulty,seconds:g.seconds,expires:now+3600000,yes:[]};
- for(const id of g.ids.filter(k=>k!==bot&&state.players?.[k])){const h=db.history[id]??=[];h.push({game:name,result:name==='investigacao'?'concluído':winner===null?'empate':winner===id?'vitória':'derrota',at:now});if(h.length>40)h.splice(0,h.length-40);recordGame(state,name,id,name==='investigacao'?'c':winner===null?'d':winner===id?'w':'l');}
+function tournamentMatch(d,t,ids,now){const k=tournamentGame(t),g={ids:ids.slice(),started:false,difficulty:'medio',seconds:t.seconds??120,expires:now+day,turn:0,match:randomBytes(8).toString('hex'),tournament7:true};init(k,g,randomInt);duration(g,now);d.matches[k]=g;return g;}
+function tournamentAdvance(d,g,winner,now){const t=d.tournament;if(!g.tournament7||t?.phase!=='playing')return '';const pair=t.pairs[t.index];if(!pair||pair.some((id,i)=>id!==g.ids[i]))return '';if(winner===null){t.draws=(t.draws||0)+1;if(t.draws>=3){t.phase='cancelled';return ' • Torneio encerrado após três empates na mesma partida.';}tournamentMatch(d,t,pair,now);return ' • Empate: partida repetida automaticamente. :'+tournamentGame(t)+' mesa';}t.draws=0;t.winners.push(winner);if(t.index===0){t.index=1;tournamentMatch(d,t,t.pairs[1],now);return ' • Segunda semifinal iniciada. :'+tournamentGame(t)+' mesa';}if(t.index===1){t.index=2;t.pairs.push(t.winners.slice(0,2));tournamentMatch(d,t,t.pairs[2],now);return ' • Final iniciada. :'+tournamentGame(t)+' mesa';}t.phase='done';t.champion=winner;return ' • Campeão: participante '+(t.ids.indexOf(winner)+1)+' do torneio!';}
+function finish(db,state,key,name,g,winner,now,notice){g.done=true;g.deadline=0;g.expires=now+3600000;g.result=notice;if(!g.coopIds)db.rematches[key]={ids:g.ids.slice(),difficulty:g.difficulty,seconds:g.seconds,expires:now+3600000,yes:[]};
+ for(const id of (g.coopIds||g.ids).filter(k=>k!==bot&&state.players?.[k])){const won=g.coopIds?winner===g.ids[0]:winner===id;const h=db.history[id]??=[];h.push({game:name,result:name==='investigacao'?'concluído':winner===null?'empate':won?'vitória':'derrota',at:now});if(h.length>40)h.splice(0,h.length-40);recordGame(state,name,id,name==='investigacao'?'c':winner===null?'d':won?'w':'l');}
  if(g.tournament7){delete db.rematches[key];g.result+=tournamentAdvance(db,g,winner,now);}
 }
 function aiMove(name,g,choose){
@@ -85,21 +89,25 @@ function dualMove(name,g,arg){const s=g.turn+1;let win,again=false;
  if(name==='pontinhos'){if(!dotEdges.includes(arg)||g.edges[arg])return {error:'Escolha uma aresta livre: h11 ou v11.'};g.edges[arg]=s;for(let i=0;i<9;i++)if(!g.boxes[i]&&boxEdges(i).every(k=>g.edges[k])){g.boxes[i]=s;g.scores[s-1]++;again=true;}if(g.boxes.every(Boolean))win=g.scores[0]===g.scores[1]?null:g.ids[g.scores[0]>g.scores[1]?0:1];}
  g.moves++;if(win===undefined&&!again)g.turn=1-g.turn;return {win};
 }
-export function removeGames7(state,id){const d=state.game7;if(!d)return;if(d.tournament?.ids.includes(id)){if(d.matches.conecta4?.tournament7)delete d.matches.conecta4;delete d.tournament;}delete d.history?.[id];for(const [k,g] of Object.entries(d.matches||{}))if(g.ids.includes(id))delete d.matches[k];for(const [k,g] of Object.entries(d.rematches||{}))if(g.ids.includes(id))delete d.rematches[k];}
+export function removeGames7(state,id){const d=state.game7;if(!d)return;if(d.tournament?.ids.includes(id))clearTournament(d);delete d.history?.[id];for(const [k,g] of Object.entries(d.matches||{}))if(participant(g,id))delete d.matches[k];for(const [k,g] of Object.entries(d.rematches||{}))if(g.ids.includes(id))delete d.rematches[k];}
 export async function game7({name,arg='',state,id,owner=false,now=Date.now(),choose=randomInt}){
  if(!games7.includes(name)&&!controls7.includes(name))return null;
  const d=base(state);arg=normalize(arg);
- if(name==='animacao7'){if(arg!=='dado')return out('Use :animacao7 dado — dado virtual animado, sem apostas.');return out(await diceAnimation7(choose(6)+1));}
+ if(name==='animacao7'){if(arg==='dado')return out(await diceAnimation7(choose(6)+1));const g=d.matches[arg];if(!dual.has(arg)||!g?.started||!g.lastMove)return out('Use :animacao7 dado, conecta4, reversi ou pontinhos após uma jogada.');return out(await publicMoveAnimation8(publicView(arg,g),g.lastMove,d.theme));}
  if(name==='torneio7'){
-  let t=d.tournament;if(t?.expires<=now){if(d.matches.conecta4?.tournament7)delete d.matches.conecta4;delete d.tournament;t=null;}
-  const summary=()=>{const labels=t.ids.map((_,i)=>'Participante '+(i+1));return '🏆 Torneio Conecta 4 • '+t.phase+'\nInscritos: '+labels.length+'/4\n'+(t.pairs||[]).map((pair,i)=>(i===2?'Final':'Semifinal '+(i+1))+': '+pair.map(k=>'P'+(t.ids.indexOf(k)+1)).join(' × ')).join('\n')+(t.champion?'\nCampeão: P'+(t.ids.indexOf(t.champion)+1):'')+'\n:torneio7 entrar | iniciar | ver | cancelar\n:conecta4 mesa';};
-  if(arg==='novo'){if(t&&['lobby','playing'].includes(t.phase))return out('Já existe torneio.');if(d.matches.conecta4&&!d.matches.conecta4.done)return out('Encerre a partida de Conecta 4 antes.');d.tournament={ids:[id],phase:'lobby',pairs:[],winners:[],index:0,expires:now+day};return out('Torneio Conecta 4 criado! Quatro participantes: :torneio7 entrar. Criador: :torneio7 iniciar. Sem apostas.',true);}
-  if(!t)return out('Use :torneio7 novo.');
+  let t=d.tournament;if(t?.expires<=now){clearTournament(d);t=null;}
+  const summary=()=>{const k=tournamentGame(t);return '🏆 Torneio '+titles[k]+' • '+t.phase+'\nInscritos: '+t.ids.length+'/4 • Tempo: '+(t.seconds??120)+' s\n'+(t.pairs||[]).map((pair,i)=>(i===2?'Final':'Semifinal '+(i+1))+': '+pair.map(k=>'P'+(t.ids.indexOf(k)+1)).join(' × ')).join('\n')+(t.champion?'\nCampeão: P'+(t.ids.indexOf(t.champion)+1):'')+'\n:torneio7 entrar | iniciar | tempo 60 | ver | cancelar\n:'+k+' mesa';};
+  const m=/^novo(?: (conecta4|reversi|pontinhos))?$/.exec(arg);
+  if(m){const k=m[1]||'conecta4';if(t&&['lobby','playing'].includes(t.phase))return out('Já existe torneio.');if(d.matches[k]&&!d.matches[k].done)return out('Encerre a partida desse jogo antes.');d.tournament={game:k,ids:[id],phase:'lobby',pairs:[],winners:[],index:0,seconds:120,expires:now+day};return out('Torneio '+titles[k]+' criado! Quatro participantes: :torneio7 entrar. Criador: :torneio7 iniciar. Sem apostas.',true);}
+  if(!t)return out('Use :torneio7 novo conecta4 | reversi | pontinhos.');
+  const k=tournamentGame(t);
   if(arg==='entrar'){if(t.phase!=='lobby'||t.ids.includes(id)||t.ids.length>=4)return out('Inscrição indisponível.');t.ids.push(id);return out(summary(),true);}
-  if(arg==='cancelar'){if(t.ids[0]!==id&&!owner)return out('Somente criador ou responsável cancela.');if(d.matches.conecta4?.tournament7)delete d.matches.conecta4;delete d.tournament;return out('Torneio cancelado.',true);}
-  if(arg==='iniciar'){if(t.ids[0]!==id||t.phase!=='lobby'||t.ids.length!==4||d.matches.conecta4&&!d.matches.conecta4.done)return out('Criador inicia com 4 inscritos e mesa livre.');t.phase='playing';t.pairs=[t.ids.slice(0,2),t.ids.slice(2,4)];const g=tournamentMatch(d,t,t.pairs[0],now);return out(await image('conecta4',g,d.theme,'Semifinal 1 iniciada! P1 × P2. :torneio7 ver'),true);}
+  if(arg==='cancelar'){if(t.ids[0]!==id&&!owner)return out('Somente criador ou responsável cancela.');clearTournament(d);return out('Torneio cancelado.',true);}
+  if(/^tempo (30|60|90|120|180)$/.test(arg)){if(t.phase!=='lobby'||t.ids[0]!==id)return out('Criador configura antes do início.');t.seconds=Number(arg.split(' ')[1]);return out(summary(),true);}
+  if(arg==='iniciar'){if(t.ids[0]!==id||t.phase!=='lobby'||t.ids.length!==4||d.matches[k]&&!d.matches[k].done)return out('Criador inicia com 4 inscritos e mesa livre.');t.phase='playing';t.pairs=[t.ids.slice(0,2),t.ids.slice(2,4)];const g=tournamentMatch(d,t,t.pairs[0],now);return out(await image(k,g,d.theme,'Semifinal 1 iniciada! P1 × P2. :torneio7 ver'),true);}
   return out(summary());
  }
+ if(d.tournament?.expires<=now)clearTournament(d);
  for(const [k,g] of Object.entries(d.matches))if(g.expires<=now)delete d.matches[k];
  for(const [k,g] of Object.entries(d.rematches))if(g.expires<=now)delete d.rematches[k];
  if(name==='tema7'){if(!arg)return out('Tema dos novos jogos: '+d.theme+'. Opções: '+themes.join(', '));if(!owner)return out('Somente o responsável altera o tema do grupo.');if(!themes.includes(arg))return out('Temas: '+themes.join(', '));d.theme=arg;return out('Tema dos novos jogos: '+arg,true);}
@@ -108,24 +116,26 @@ export async function game7({name,arg='',state,id,owner=false,now=Date.now(),cho
  const key=shared.has(name)?name:name+':'+id;let g=d.matches[key];
  const render=(notice='',changed=false)=>image(name,g,d.theme,notice).then(v=>out(v,changed));
  const create=(ids,difficulty='medio',seconds=90,start=true)=>{if(Object.keys(d.matches).length>=60)return false;g=d.matches[key]={ids,started:false,difficulty,seconds,expires:now+day,turn:0,match:randomBytes(8).toString('hex')};if(start){init(name,g,choose);duration(g,now);}return true;};
- if(arg==='novo'||/^bot(?: (facil|medio|dificil))?$/.test(arg)){
+ if(arg==='novo'||/^(bot|coop)(?: (facil|medio|dificil))?$/.test(arg)){
  if(g&&!g.done)return out('Partida ativa. Use :'+name+' mesa ou sair.');
- if(arg.startsWith('bot')&&!dual.has(name))return out('Modo bot disponível em Conecta 4, Reversi e Pontinhos.');
- const solo=!shared.has(name)||arg.startsWith('bot');if(!create(solo&&dual.has(name)?[id,bot]:[id],arg.split(' ')[1]||'medio',dual.has(name)?90:0,solo))return out('Limite de partidas atingido.');delete d.rematches[key];return render('',true);}
- if(arg==='revanche'){if(g?.tournament7)return out('Torneio em andamento. Use :torneio7 ver.');const r=d.rematches[key];if(!r||!r.ids.includes(id)||g&&!g.done)return out('Revanche indisponível.');if(!r.yes.includes(id))r.yes.push(id);if(r.ids.filter(k=>k!==bot).every(k=>r.yes.includes(k))){if(!create(r.ids,r.difficulty,r.seconds,true))return out('Limite atingido.');delete d.rematches[key];return render('Revanche iniciada!',true);}return out('Revanche solicitada. Outro jogador: :'+name+' revanche.',true);}
+ if(/^(bot|coop)/.test(arg)&&!dual.has(name))return out('Modo bot disponível em Conecta 4, Reversi e Pontinhos.');
+ const coop=arg.startsWith('coop'),solo=!shared.has(name)||arg.startsWith('bot');if(!create((solo&&dual.has(name)||coop)?[id,bot]:[id],arg.split(' ')[1]||'medio',dual.has(name)?90:0,solo))return out('Limite de partidas atingido.');if(coop){g.coopIds=[id];g.coopTurn=0;}delete d.rematches[key];return render(coop?'Cooperativo: outro jogador entra e criador inicia.':'',true);}
+ if(arg==='revanche'){if(g?.tournament7||g?.coopIds)return out('Use novo após encerrar esta partida.');const r=d.rematches[key];if(!r||!r.ids.includes(id)||g&&!g.done)return out('Revanche indisponível.');if(!r.yes.includes(id))r.yes.push(id);if(r.ids.filter(k=>k!==bot).every(k=>r.yes.includes(k))){if(!create(r.ids,r.difficulty,r.seconds,true))return out('Limite atingido.');delete d.rematches[key];return render('Revanche iniciada!',true);}return out('Revanche solicitada. Outro jogador: :'+name+' revanche.',true);}
  if(!g)return out('Use :'+name+' novo.');
  if(['mesa','m','assistir',''].includes(arg))return render(g.result||'');
- if(!g.ids.includes(id)&&arg!=='entrar')return out('Você é espectador. Use :'+name+' assistir.');
- if(arg==='sair'){if(g.tournament7)return out('Use :torneio7 cancelar.');if(!g.ids.includes(id))return out('Você não participa.');delete d.matches[key];delete d.rematches[key];return out('Partida encerrada.',true);}
- if(arg==='entrar'){if(!shared.has(name)||g.started||g.ids.includes(id)||g.ids.length>=2)return out('Inscrição indisponível.');g.ids.push(id);return render('Participante inscrito.',true);}
+ if(!participant(g,id)&&arg!=='entrar')return out('Você é espectador. Use :'+name+' assistir.');
+ if(arg==='sair'){if(g.tournament7)return out('Use :torneio7 cancelar.');if(!participant(g,id))return out('Você não participa.');delete d.matches[key];delete d.rematches[key];return out('Partida encerrada.',true);}
+ if(arg==='entrar'){const ids=g.coopIds||g.ids;if(!shared.has(name)||g.started||ids.includes(id)||ids.length>=2)return out('Inscrição indisponível.');ids.push(id);return render('Participante inscrito.',true);}
  if(/^tempo (0|30|60|90|120|180)$/.test(arg)){if(!dual.has(name)||g.ids[0]!==id||g.started)return out('O criador configura o tempo antes de iniciar.');g.seconds=Number(arg.split(' ')[1]);return render('Tempo: '+(g.seconds||'sem limite'),true);}
- if(arg==='iniciar'){if(g.started||g.ids[0]!==id||g.ids.length<2)return out('O criador inicia com dois participantes.');init(name,g,choose);duration(g,now);return render('Partida iniciada!',true);}
+ if(arg==='iniciar'){if(g.started||g.ids[0]!==id||(g.coopIds||g.ids).length<2)return out('O criador inicia com dois participantes.');init(name,g,choose);duration(g,now);return render('Partida iniciada!',true);}
  if(!g.started||g.done)return out(g.done?'Partida concluída. Use revanche ou novo.':'Aguardando início.');
  if(dual.has(name)){
  if(g.deadline&&now>=g.deadline){const winner=g.ids[1-g.turn];finish(d,state,key,name,g,winner,now,tag(g,winner)+' venceu por tempo.');return render(g.result,true);}
- if(g.ids[g.turn]!==id)return out('Aguarde sua vez.');
- const result=dualMove(name,g,arg);if(result.error)return out(result.error);let win=result.win;
+ if(g.coopIds?(g.turn!==0||g.coopIds[g.coopTurn]!==id):g.ids[g.turn]!==id)return out('Aguarde sua vez.');
+ const before=name==='pontinhos'?{edges:{...g.edges},boxes:g.boxes.slice()}: {b:g.b.slice()};
+ const result=dualMove(name,g,arg);if(result.error)return out(result.error);let win=result.win;if(g.coopIds)g.coopTurn=(g.coopTurn+1)%g.coopIds.length;
  for(let n=0;n<24&&win===undefined&&g.ids[g.turn]===bot;n++){const a=aiMove(name,g,choose),r=dualMove(name,g,a);if(r.error)break;win=r.win;}
+ g.lastMove={name,...before};
  if(win!==undefined){finish(d,state,key,name,g,win,now,win===null?'Empate!':tag(g,win)+' venceu!');return render(g.result,true);}
  duration(g,now);return render('',true);}
  let won=false,loss=false,notice='';
@@ -141,6 +151,7 @@ export async function game7({name,arg='',state,id,owner=false,now=Date.now(),cho
 export async function game7Tick(state,now=Date.now()){
  const d=state.game7;if(!d)return {changed:false,notices:[]};
  const notices=[];let changed=false;
+ if(d.tournament?.expires<=now){clearTournament(d);changed=true;}
  for(const [k,g] of Object.entries(d.matches||{})){
  if(g.expires<=now){delete d.matches[k];changed=true;continue;}
  if(!dual.has(k)||!g.started||g.done||!g.deadline||g.deadline>now)continue;
