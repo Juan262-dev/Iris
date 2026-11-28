@@ -1,3 +1,4 @@
+import {studio8Names,studioFeature8} from './studio8.js';
 import {privateQuotes8,privateGames8} from './privateQuotes8.js';
 import {inboundMessage,acceptUpsert} from './inbound7.js';
 import {makeGameQuotes} from './gameQuotes7.js';
@@ -45,7 +46,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
     const privateQuotes=privateQuotes8();
     setRuntime('whatsapp','conectando');
     const mediaQueue=makeJobQueue({onChange:n=>setRuntime('media',n)});
-    const mediaNames=new Set(['s','figurinha','slonga','som','texto','meme',...converterNames,...studioNames,...media3Names,...originalMedia,...funMediaNames,...media4,...media5,...infinityMedia]);
+    const mediaNames=new Set(['s','figurinha','slonga','som','texto','meme',...converterNames,...studioNames,...media3Names,...originalMedia,...funMediaNames,...media4,...media5,...studio8Names,...infinityMedia]);
     let openedAt=0;
     const relink=lifecycle.relink===true;
     lifecycle.relink=false;
@@ -193,7 +194,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
             catch{if(!closed&&chats.has(jid))await sock.sendMessage(jid,{text:'🌸 Não foi possível confirmar o envio com som. Use :s.'},{quoted:msg});}
         }else {const sent=await sock.sendMessage(jid,typeof response==='string'?{text:response}:response,{quoted:msg});if(response.image&&game)gameQuotes.bind(jid,sent?.key?.id,game,actor);}
     }
-    const runFeature=(extra,jid,actor,msg,owner)=>features({command:extra,jid,actor,sock,msg,owner,rawName:msg.pushName||(owner?sock.user?.name:null),loadProfileAsset:kind=>ownProfileImage(msg,baileys,kind),funMedia:(m,name,arg)=>runFunMedia(m,baileys,name,arg),newMedia:(m,name,arg)=>mediaFeature4(m,baileys,name,arg),professionalMedia:(m,name,arg)=>mediaFeature5(m,baileys,name,arg),loadPackImage:()=>directFunImage(msg,baileys),sticker:(m,name,arg)=>stickerCommand(m,baileys,name,arg),textSticker:makeTextSticker,meme:(m,arg)=>makeMeme(m,arg,baileys),convert:(m,name)=>convertMedia(m,baileys,name),studio:(m,name,arg)=>studioCommand(m,baileys,name,arg),advancedMedia:(m,name,arg)=>media3(m,baileys,name,arg),original:async(m,name,arg)=>{try{return name==='tts'?await tts(arg):name==='renomear'?await studioCommand(m,baileys,name,arg):await searchOriginal(name,arg);}catch{return '🌸 Não foi possível concluir. Use um tema disponível ou texto de até 200 caracteres.';}},unoRoute:((['uno','domino','unobot','naval','rummimulti'].includes(extra.name)&&extra.arg.toLowerCase()==='pv')||(extra.name==='unobot'&&extra.arg==='novo')||(extra.name==='revanche'&&extra.arg==='unobot'))?unoRoute(owner?sock.user?.id:msg.key?.participant):null});
+    const runFeature=(extra,jid,actor,msg,owner)=>features({command:extra,jid,actor,sock,msg,owner,rawName:msg.pushName||(owner?sock.user?.name:null),loadProfileAsset:kind=>ownProfileImage(msg,baileys,kind),funMedia:(m,name,arg)=>runFunMedia(m,baileys,name,arg),newMedia:(m,name,arg)=>mediaFeature4(m,baileys,name,arg),professionalMedia:(m,name,arg)=>studio8Names.includes(name)?studioFeature8(m,baileys,name,arg):mediaFeature5(m,baileys,name,arg),loadPackImage:()=>directFunImage(msg,baileys),sticker:(m,name,arg)=>stickerCommand(m,baileys,name,arg),textSticker:makeTextSticker,meme:(m,arg)=>makeMeme(m,arg,baileys),convert:(m,name)=>convertMedia(m,baileys,name),studio:(m,name,arg)=>studioCommand(m,baileys,name,arg),advancedMedia:(m,name,arg)=>media3(m,baileys,name,arg),original:async(m,name,arg)=>{try{return name==='tts'?await tts(arg):name==='renomear'?await studioCommand(m,baileys,name,arg):await searchOriginal(name,arg);}catch{return '🌸 Não foi possível concluir. Use um tema disponível ou texto de até 200 caracteres.';}},unoRoute:((['uno','domino','unobot','naval','rummimulti'].includes(extra.name)&&extra.arg.toLowerCase()==='pv')||(extra.name==='unobot'&&extra.arg==='novo')||(extra.name==='revanche'&&extra.arg==='unobot'))?unoRoute(owner?sock.user?.id:msg.key?.participant):null});
     const fresh=msg=>{
         const ts=Number(msg.messageTimestamp||0);
         return Number.isFinite(ts)&&Math.abs(Date.now()/1000-ts)<=120;
