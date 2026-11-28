@@ -93,6 +93,9 @@ node cloud-runtime/games8.test.js
 node --check cloud-runtime/rummi8.js
 node --check cloud-runtime/privateQuotes8.js
 node cloud-runtime/rummi8.test.js
+node --check cloud-runtime/gamao8.js
+node --check cloud-runtime/imagem8.js
+node cloud-runtime/gamao8.test.js
 node --check cloud-runtime/inbound7.js
 node cloud-runtime/inbound7.test.js
 cd cloud-runtime
