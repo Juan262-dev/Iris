@@ -1,3 +1,4 @@
+import {privateQuotes8,privateGames8} from './privateQuotes8.js';
 import {inboundMessage,acceptUpsert} from './inbound7.js';
 import {makeGameQuotes} from './gameQuotes7.js';
 import {stopForm,gameNotice,visualGameResponse} from './gameVisual.js';
@@ -41,6 +42,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
     const features = makeFeatures();
     const stopTickets=makeStopTickets();
     const gameQuotes=makeGameQuotes();
+    const privateQuotes=privateQuotes8();
     setRuntime('whatsapp','conectando');
     const mediaQueue=makeJobQueue({onChange:n=>setRuntime('media',n)});
     const mediaNames=new Set(['s','figurinha','slonga','som','texto','meme',...converterNames,...studioNames,...media3Names,...originalMedia,...funMediaNames,...media4,...media5,...infinityMedia]);
@@ -162,7 +164,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
         if(closed||!event?.id?.endsWith('@g.us')||!chats.has(event.id)||!['add','remove'].includes(event.action))return;
         const jid=event.id, action=event.action, count=event.participants?.length||0;
         commandQueue=commandQueue.then(async()=>{
-            if(action==='remove')stopTickets.revokeGroup(jid);gameQuotes.revoke(jid);
+            if(action==='remove'){stopTickets.revokeGroup(jid);gameQuotes.revoke(jid);privateQuotes.revoke(jid);}
             if(closed||!chats.has(jid))return;
             const message=await features.welcome({jid,action,count});
             if(message&&!closed&&chats.has(jid))await sock.sendMessage(jid,{text:message});
@@ -179,11 +181,11 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
                     for(const v of [p.id,p.lid,p.phoneNumber]){const route=unoRoute(v);if(route)allowed.add(route);}
                 }
             }catch{console.error('Iris: UNO group membership verification failed');}
-            const failed=await dispatchUno({payload,allowed,active:()=>!closed&&chats.has(jid),send:(to,content)=>sock.sendMessage(to,content)});
+            const failed=await dispatchUno({payload,allowed,active:()=>!closed&&chats.has(jid),send:async(to,content)=>{const sent=await sock.sendMessage(to,content);const name=payload.game||game;const self=ownStopRoutes().includes(unoRoute(to));if(privateGames8.has(name)&&content.image){privateQuotes.bind({jid,recipient:to,messageId:sent?.key?.id,name,actor:self?getActor({key:{fromMe:true}}):unoRoute(to),owner:self});}return sent;}});
             if(closed||!chats.has(jid))return;
             const publicPart=payload.public;
             if(publicPart){const sent=await sock.sendMessage(jid,typeof publicPart==='string'?{text:publicPart}:publicPart,{quoted:msg});if(publicPart.image&&game)gameQuotes.bind(jid,sent?.key?.id,game,actor);}
-            if(failed)await sock.sendMessage(jid,{text:'🌸 Algumas mãos não puderam ser enviadas no privado. O jogador pode usar '+(payload.game==='naval'?':naval pv ou :naval mao':payload.game==='domino'?':domino pv ou :domino mao':':uno pv ou :uno mao')+'. Nenhuma peça ou carta será revelada no grupo.'},{quoted:msg});
+            if(failed)await sock.sendMessage(jid,{text:'🌸 Algumas mãos não puderam ser enviadas no privado. O jogador pode usar '+(payload.game==='rummimulti'?':rummimulti pv ou :rummimulti mao':payload.game==='naval'?':naval pv ou :naval mao':payload.game==='domino'?':domino pv ou :domino mao':':uno pv ou :uno mao')+'. Nenhuma peça ou carta será revelada no grupo.'},{quoted:msg});
             return;
         }
         if(response.soundSticker){
@@ -191,7 +193,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
             catch{if(!closed&&chats.has(jid))await sock.sendMessage(jid,{text:'🌸 Não foi possível confirmar o envio com som. Use :s.'},{quoted:msg});}
         }else {const sent=await sock.sendMessage(jid,typeof response==='string'?{text:response}:response,{quoted:msg});if(response.image&&game)gameQuotes.bind(jid,sent?.key?.id,game,actor);}
     }
-    const runFeature=(extra,jid,actor,msg,owner)=>features({command:extra,jid,actor,sock,msg,owner,rawName:msg.pushName||(owner?sock.user?.name:null),loadProfileAsset:kind=>ownProfileImage(msg,baileys,kind),funMedia:(m,name,arg)=>runFunMedia(m,baileys,name,arg),newMedia:(m,name,arg)=>mediaFeature4(m,baileys,name,arg),professionalMedia:(m,name,arg)=>mediaFeature5(m,baileys,name,arg),loadPackImage:()=>directFunImage(msg,baileys),sticker:(m,name,arg)=>stickerCommand(m,baileys,name,arg),textSticker:makeTextSticker,meme:(m,arg)=>makeMeme(m,arg,baileys),convert:(m,name)=>convertMedia(m,baileys,name),studio:(m,name,arg)=>studioCommand(m,baileys,name,arg),advancedMedia:(m,name,arg)=>media3(m,baileys,name,arg),original:async(m,name,arg)=>{try{return name==='tts'?await tts(arg):name==='renomear'?await studioCommand(m,baileys,name,arg):await searchOriginal(name,arg);}catch{return '🌸 Não foi possível concluir. Use um tema disponível ou texto de até 200 caracteres.';}},unoRoute:((['uno','domino','unobot','naval'].includes(extra.name)&&extra.arg.toLowerCase()==='pv')||(extra.name==='unobot'&&extra.arg==='novo')||(extra.name==='revanche'&&extra.arg==='unobot'))?unoRoute(owner?sock.user?.id:msg.key?.participant):null});
+    const runFeature=(extra,jid,actor,msg,owner)=>features({command:extra,jid,actor,sock,msg,owner,rawName:msg.pushName||(owner?sock.user?.name:null),loadProfileAsset:kind=>ownProfileImage(msg,baileys,kind),funMedia:(m,name,arg)=>runFunMedia(m,baileys,name,arg),newMedia:(m,name,arg)=>mediaFeature4(m,baileys,name,arg),professionalMedia:(m,name,arg)=>mediaFeature5(m,baileys,name,arg),loadPackImage:()=>directFunImage(msg,baileys),sticker:(m,name,arg)=>stickerCommand(m,baileys,name,arg),textSticker:makeTextSticker,meme:(m,arg)=>makeMeme(m,arg,baileys),convert:(m,name)=>convertMedia(m,baileys,name),studio:(m,name,arg)=>studioCommand(m,baileys,name,arg),advancedMedia:(m,name,arg)=>media3(m,baileys,name,arg),original:async(m,name,arg)=>{try{return name==='tts'?await tts(arg):name==='renomear'?await studioCommand(m,baileys,name,arg):await searchOriginal(name,arg);}catch{return '🌸 Não foi possível concluir. Use um tema disponível ou texto de até 200 caracteres.';}},unoRoute:((['uno','domino','unobot','naval','rummimulti'].includes(extra.name)&&extra.arg.toLowerCase()==='pv')||(extra.name==='unobot'&&extra.arg==='novo')||(extra.name==='revanche'&&extra.arg==='unobot'))?unoRoute(owner?sock.user?.id:msg.key?.participant):null});
     const fresh=msg=>{
         const ts=Number(msg.messageTimestamp||0);
         return Number.isFinite(ts)&&Math.abs(Date.now()/1000-ts)<=120;
@@ -214,7 +216,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
             if(!acceptUpsert(type,msg,{enabled:chats.has(msg.key?.remoteJid),openedAt}))continue;
             const jid=msg.key?.remoteJid,id=msg.key?.id;
             const plain=msg.message?.conversation||msg.message?.extendedTextMessage?.text||'';
-            if(!jid?.endsWith('@g.us')){if(fresh(msg)&&stopCandidate(msg)&&normal.length<30)normal.push(msg);continue;}
+            if(!jid?.endsWith('@g.us')){if(fresh(msg)&&(stopCandidate(msg)||privateQuotes.resolve(msg,ownStopRoutes()))&&normal.length<30)normal.push(msg);continue;}
             if(String(plain).trim().toLowerCase()!==':ping'){
                 const text=plain||msg.message?.imageMessage?.caption||msg.message?.documentMessage?.caption||msg.message?.videoMessage?.caption||'';
                 const enabled=chats.has(jid),owner=msg.key?.fromMe===true;
@@ -247,6 +249,19 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
                 if (!Number.isFinite(ts) || ts < Date.now() / 1000 - 120 || ts > Date.now() / 1000 + 120) continue;
                 const text = msg.message?.conversation || msg.message?.extendedTextMessage?.text || msg.message?.imageMessage?.caption || msg.message?.documentMessage?.caption || msg.message?.videoMessage?.caption || '';
                 if(!jid.endsWith('@g.us')){
+                    const pv=privateQuotes.resolve(msg,ownStopRoutes());
+                    if(pv&&!stopCandidate(msg)){
+                        if(!remember(jid,id)||!allowCommand(jid,jid))continue;
+                        try{
+                            if(!chats.has(pv.jid)||pv.owner!==(msg.key?.fromMe===true)|| (pv.owner?!ownStopRoutes().includes(pv.recipient):await worldRecipient({jid:pv.jid,route:pv.recipient})!==pv.recipient)){privateQuotes.consume(pv);continue;}
+                            // Preserve the original group actor, but do not forward private message content or quote to the group.
+                            const source={key:{remoteJid:pv.jid,id:msg.key.id,participant:pv.owner?sock.user?.id:pv.actor,fromMe:pv.owner}};
+                            const result=await runFeature({name:pv.name,arg:pv.arg},pv.jid,pv.actor,source,pv.owner);
+                            if(typeof result==='string'){await sock.sendMessage(jid,{text:result},{quoted:msg});}
+                            else if(result?.unoDelivery||result?.image){privateQuotes.consume(pv);await deliver(pv.jid,result,undefined,pv.name,pv.actor);}
+                        }catch{await sock.sendMessage(jid,{text:'Não consegui concluir a jogada. Peça uma nova mão no grupo.'}).catch(()=>{});}
+                        continue;
+                    }
                     const answer=stopCandidate(msg);if(!answer||!remember(jid,id)||!allowCommand(jid,jid))continue;
                     try{const ticket=stopTickets.find(answer.code);if(!ticket||!chats.has(ticket.jid)||ticket.owner!==(msg.key?.fromMe===true)||(ticket.owner?(!ownStopRoutes().includes(unoRoute(jid))||!ownStopRoutes().includes(ticket.recipient)):await worldRecipient({jid:ticket.jid,route:unoRoute(jid)})!==ticket.recipient)){await sock.sendMessage(jid,{text:'Código inválido ou expirado. Peça :stop pv no grupo.'});continue;}
                         const formatted=answer.quoted?formatStopAnswers(answer.answer,ticket.categories):answer.answer;
@@ -275,7 +290,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
                     response = '🌸 Íris — bot ativado neste grupo. Respondo aos comandos iniciados por : e a respostas curtas de atividades ativas. Use somente com a autorização dos participantes. O responsável pode desativar com :off.';
                 } else if (action === 'off') {
                     await chats.set(jid, false);
-                    stopTickets.revokeGroup(jid);
+                    stopTickets.revokeGroup(jid);gameQuotes.revoke(jid);privateQuotes.revoke(jid);
                     response = '🌸 Íris — desativada neste grupo.';
                 } else if (shortMove) {
                     try { response=await features.chessMove({jid,actor,arg:plain,sock,msg,owner}); if(!response&&activity?.name==='uno')response=await features.activity({jid,actor,command:activity,sock,msg,owner}); }
@@ -299,7 +314,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
                     if(!accepted)response='🌸 Fila de mídia ocupada. Tente novamente em instantes.';
                     else continue;
                 } else if (extra) {
-                    try { response = await runFeature(extra,jid,actor,msg,owner); }
+                    try { if(privateGames8.has(extra.name)&&/^(novo|desafio|iniciar|sair|pv)(?: |$)/.test(extra.arg))privateQuotes.revoke(jid,extra.name);response = await runFeature(extra,jid,actor,msg,owner); }
                     catch { response = '🌸 Não foi possível executar este comando. Tente novamente.'; incrementRuntime('errors');console.error('Iris: individual command failed'); }
                 }
                 if(!closed&&response){
