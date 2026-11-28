@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import {game8,games8,controls8,removeGames8} from './games8.js';
+import {gameStats} from './profileCard.js';
+import {parseExtra} from './features.js';
+import {makeGameQuotes} from './gameQuotes7.js';
+const a='a'.repeat(64),b='b'.repeat(64),c='c'.repeat(64),state={players:{[a]:{},[b]:{}},custom:{old:true},game7:{theme:'oceano',matches:{legacy:{}}}};
+let now=Date.UTC(2026,10,28);const go=(name,arg,id=a,extra={})=>game8({name,arg,state,id,now,choose:()=>0,...extra});
+for(const name of [...games8,...controls8])assert.equal(parseExtra(':'+name,true).name,name);
+for(const name of games8){const r=await go(name,'novo');assert.ok(r.text.image,name);assert.equal((await sharp(r.text.image).metadata()).width,720);if(['escape','casos'].includes(name)){await go(name,'entrar',b);await go(name,'iniciar');}}
+const d=state.evolution8,m=d.matches;
+await go('campominado','a1');const mine=m['campominado:'+a];assert.ok(mine.b[0]);assert.ok(!mine.mines.includes(0));assert.ok(!mine.mines.some(i=>[1,6,7].includes(i)));const hidden=await go('campominado','mesa');assert.ok(hidden.text.image);
+for(let i=0;i<36;i++)if(!mine.mines.includes(i)&&!mine.b[i])await go('campominado',String.fromCharCode(97+i%6)+(Math.floor(i/6)+1));
+assert.equal(mine.done,true);
+for(const [name,n,values] of [['kenken',4,[1,2,3,4,3,4,1,2,2,3,4,1,4,1,2,3]],['kakuro',3,[1,2,3,2,3,4,3,4,5]]]){for(let i=0;i<values.length;i++)await go(name,String.fromCharCode(97+i%n)+(Math.floor(i/n)+1)+' '+values[i]);assert.equal((await go(name,'conferir')).changed,true);assert.equal(m[name+':'+a].done,true);}
+assert.equal((await go('mahjong','b1 e1')).changed,false);for(let r=1;r<=4;r++)for(const [x,y] of [['a','f'],['b','e'],['c','d']])assert.equal((await go('mahjong',x+r+' '+y+r)).changed,true);assert.equal(m['mahjong:'+a].done,true);
+assert.equal((await go('cobrinha','e')).changed,false);await go('cobrinha','d');assert.equal(m['cobrinha:'+a].snake[0],28);
+for(let i=0;i<3;i++)await go('tetris','soltar');assert.ok(m['tetris:'+a].b.some(Boolean));
+for(const k of [1,2,1,2])await go('quizbandeiras',String(k));assert.equal(m['quizbandeiras:'+a].done,true);
+for(const k of [1,2,1,2,2])await go('quizgeografia',String(k));assert.equal(m['quizgeografia:'+a].done,true);
+assert.equal((await go('escape','2',c)).changed,false);assert.equal((await go('escape','2',b)).changed,false);
+for(const [id,k] of [[a,2],[b,2],[a,1]])await go('escape',String(k),id);assert.equal(m.escape.done,true);
+for(const [id,k] of [[a,1],[b,2],[a,1]])await go('casos',String(k),id);assert.equal(m.casos.done,true);
+assert.equal(gameStats(state,b).escape.c,1);assert.equal(d.profiles[b].dailyCount,2);assert.match((await go('missao8','',b)).text,/2\/2/);
+assert.ok(d.profiles[a].items.includes('kenken'));assert.match((await go('colecao8','')).text,/Medalhas/);
+await go('loja8','comprar neon');await go('loja8','usar neon');assert.equal(d.profiles[a].active,'neon');
+await go('equipe8','criar testes');await go('equipe8','entrar testes',b);assert.equal(d.teams.testes.ids.length,2);
+assert.equal(state.custom.old,true);assert.ok(state.game7.matches.legacy);
+const stored=JSON.parse(JSON.stringify(state));assert.ok((await game8({name:'tetris',arg:'mesa',state:stored,id:a,now})).text.image);
+const quotes=makeGameQuotes({clock:()=>now});quotes.bind('group@g.us','m1','campominado',a);assert.deepEqual(quotes.resolve('group@g.us',{extendedTextMessage:{text:'f a1',contextInfo:{stanzaId:'m1'}}},a),{name:'campominado',arg:'f a1'});assert.equal(quotes.resolve('group@g.us',{extendedTextMessage:{text:'a1',contextInfo:{stanzaId:'m1'}}},b),null);
+now=Date.UTC(2026,11,1);await go('temporada8','');assert.equal(d.season,'2026-12');assert.equal(Object.keys(d.scores).length,0);
+removeGames8(state,a);assert.equal(d.profiles[a],undefined);assert.ok(!d.teams.testes.ids.includes(a));
+console.log('Iris: Evolution ten visual games, puzzle solutions, persistent progression, group participation, seasonal reset, cosmetics and quote isolation tests passed');
