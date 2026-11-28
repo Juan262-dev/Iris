@@ -236,6 +236,12 @@ export async function game7Visual(view,theme='iris'){
  }
  y+=g.rows*s+18;if(g.kind==='discs'&&!g.coords){for(let i=0;i<g.cols;i++)b+=txt(ox+i*s+s/2,y,i+1,18,accent,'middle',700);y+=20;}
  }
+ if(view.publicCard){
+ const x=244,Y=y+10,w=232,h=304,c=view.publicCard,colors={v:'#c83f53',a:'#e4b22b',g:'#25845e',b:'#347bb9',c:'#2e2942'};
+ b+=rect(x,Y,w,h,c.hidden?'#3f365f':colors[c.code?.[0]]||'#3f365f',20,'#f5eadf',4);
+ b+= '<ellipse cx="360" cy="'+(Y+152)+'" rx="83" ry="106" fill="#f4ead7" transform="rotate(23 360 '+(Y+152)+')"/>';
+ b+=txt(360,Y+170,c.hidden?'?':c.code==='c4'?'+4':c.code==='c'?'★':({s:'⊘',r:'↔',d:'+2'}[c.code?.[1]]||c.code?.[1]||'?'),64,'#31283e','middle',700);y+=334;
+ }
  if(view.backgammon){
  const g=view.backgammon,ox=32,oy=y+22,w=656,h=376,cw=48,gap=80;
  b+=rect(ox,oy,w,h,'#553a35',12)+rect(ox+288,oy,80,h,'#2e242c',0);
@@ -292,4 +298,39 @@ export async function diceAnimation7(result){
  await promisify(execFile)('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-y','-threads','1','-framerate','5','-i',join(dir,'%02d.png'),'-vf','scale=480:352','-c:v','libx264','-pix_fmt','yuv420p','-an','-movflags','+faststart','-threads','1',file],{timeout:15000,maxBuffer:65536});
  const video=await readFile(file);if(video.length>1500000)throw Error('size');return {video,gifPlayback:true,caption:'Dado virtual • Resultado: '+result+' • Sem apostas.'};
  }catch{return luckVisual('dado','DADO VIRTUAL','Resultado: '+result);}finally{await rm(dir,{recursive:true,force:true});}
+}
+
+let moveAnimationBusy=false;
+// Only prefiltered public views enter the encoder. Render a few frames, cap
+// output size and time, and keep a PNG fallback for low-memory hosts.
+export async function publicMoveAnimation8(view,before,theme='iris'){
+ const fallback=()=>game7Visual(view,theme);
+ if(moveAnimationBusy)return fallback();
+ moveAnimationBusy=true;
+ let dir;
+ try{
+ const {mkdtemp,writeFile,readFile,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const {execFile}=await import('node:child_process');const {promisify}=await import('node:util');
+ dir=await mkdtemp(join(tmpdir(),'iris-move-'));
+ const frames=[];
+ if(view.publicCard){
+  frames.push({...view,publicCard:{hidden:true}}, {...view,publicCard:{hidden:true}},view,view,view);
+ }else if(view.grid&&Array.isArray(before.b)&&before.b.length===view.grid.values.length){
+  const prev=before.b.map(v=>v?String(v):'');
+  const next=view.grid.values.slice(),changes=next.map((v,i)=>v!==prev[i]?i:-1).filter(i=>i>=0);
+  frames.push({...view,grid:{...view.grid,values:prev,marks:[]}});
+  if(before.name==='conecta4'&&changes.length){
+   const target=changes[0],col=target%7,row=Math.floor(target/7);
+   for(const r of [...new Set([0,Math.floor(row/2),row])]){const b=prev.slice();if(!b[r*7+col])b[r*7+col]=next[target];frames.push({...view,grid:{...view.grid,values:b,marks:[r*7+col]}});}
+  }else if(changes.length){const b=prev.slice();for(const i of changes.slice(0,Math.ceil(changes.length/2)))b[i]=next[i];frames.push({...view,grid:{...view.grid,values:b,marks:changes}});}
+  frames.push(view,view,view);
+ }else if(view.dots&&before.edges&&Array.isArray(before.boxes)){
+  frames.push({...view,dots:{edges:before.edges,boxes:before.boxes}}, {...view,dots:{edges:view.dots.edges,boxes:before.boxes}},view,view,view);
+ }else return fallback();
+ for(let i=0;i<frames.length;i++){const frame=await game7Visual(frames[i],theme);await writeFile(join(dir,String(i).padStart(2,'0')+'.png'),await sharp(frame.image).resize(480,640,{fit:'contain',background:'#19152e'}).png().toBuffer());}
+ const file=join(dir,'move.mp4');
+ await promisify(execFile)('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-y','-threads','1','-framerate','4','-i',join(dir,'%02d.png'),'-c:v','libx264','-pix_fmt','yuv420p','-an','-movflags','+faststart','-threads','1',file],{timeout:10000,maxBuffer:65536});
+ const video=await readFile(file);if(video.length>1500000)throw Error('size');return {video,gifPlayback:true,caption:view.title+' • replay visual. '+view.command+' mesa'};
+ }catch{return fallback();}finally{moveAnimationBusy=false;if(dir){const {rm}=await import('node:fs/promises');await rm(dir,{recursive:true,force:true}).catch(()=>{});}}
 }
