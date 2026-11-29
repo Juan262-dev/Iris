@@ -2,10 +2,10 @@
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 let state=null,selected=null,busy=false,logged=false,replayKey=null,replayStep=0,lastBoard=null,replayTimer=null;
 function info(s){$('message').textContent=s||'';}
-function loginMode(v){logged=v;$('login').hidden=v;$('portal').hidden=!v;if(!v){stopReplay();state=null;selected=null;replayKey=null;replayStep=0;lastBoard=null;$('rooms').replaceChildren();$('replays').replaceChildren();$('table').hidden=true;$('replay-view').hidden=true;}}
+function loginMode(v){logged=v;$('login').hidden=v;$('portal').hidden=!v;if(!v){stopReplay();state=null;selected=null;replayKey=null;replayStep=0;lastBoard=null;$('rooms').replaceChildren();$('replays').replaceChildren();$('cup10').replaceChildren();$('table').hidden=true;$('replay-view').hidden=true;}}
 async function api(action,extra={}){const response=await fetch('/play/api',{method:'POST',headers:{'Content-Type':'application/json','X-Iris-Request':'1'},body:JSON.stringify({action,...extra}),credentials:'same-origin',cache:'no-store'});const data=await response.json();if(!response.ok){if(response.status===401)loginMode(false);throw Error(data.error||'Portal indisponível.');}return data;}
 function button(text,fn,disabled=false){const b=el('button',text);b.type='button';b.disabled=disabled;b.addEventListener('click',fn);return b;}
-function show(){if(!state||!logged)return;const rooms=state.rooms;$('rooms').replaceChildren();renderReplays();renderLegacy();$('quantum-badges').textContent='Conquistas Quantum: '+((state.badges||[]).map(k=>k==='expert'?'Especialista':'Equipe vitoriosa').join(' • ')||'Nenhuma desbloqueada');
+function show(){if(!state||!logged)return;const rooms=state.rooms;$('rooms').replaceChildren();renderReplays();renderLegacy();renderCup10();$('quantum-badges').textContent='Conquistas Quantum: '+((state.badges||[]).map(k=>k==='expert'?'Especialista':'Equipe vitoriosa').join(' • ')||'Nenhuma desbloqueada');
  if(!rooms.length)$('rooms').append(el('p','Nenhuma sala. Crie uma partida.'));
  for(const r of rooms){const row=el('div',undefined,'room');row.append(el('span',(r.game==='velha'?'Jogo da velha':'Conecta 4')+' • '+r.key+' • '+(r.done?'encerrada':r.count+(r.coop?'/4 coop':'/2'))+(r.side?' • sua sala':'')));row.append(button('Ver',()=>{selected=r.key;show();}));if(!r.started&&!r.done&&!r.side&&r.count<(r.coop?4:2))row.append(button('Entrar',()=>act('join',{room:r.key})));$('rooms').append(row);}
  const r=rooms.find(x=>x.key===selected);$('table').hidden=!r;$('resign').hidden=!r||!r.started||r.done||!r.side||r.coop&&!r.host;$('coop-start').hidden=!r||!r.coop||!r.host||r.started||r.done||r.count<2;if(!r)return;
@@ -63,3 +63,18 @@ function renderLegacy(){
 }
 $('legacy-game').addEventListener('change',()=>{chessFrom=null;$('legacy-arg').value='';renderLegacy();});
 $('legacy-form').addEventListener('submit',e=>{e.preventDefault();const game=$('legacy-game').value,g=state?.legacy?.[game];if(g?.member)act('legacy',{game,arg:$('legacy-arg').value.trim(),version:g.version});});
+
+function renderCup10(){
+ const target=$('cup10'),cup=state?.championship;target.replaceChildren();
+ if(!cup){target.append(el('p','Nenhum campeonato com fase de grupos.'));return;}
+ const phase={lobby:'Inscrições',playing:'Em andamento',done:'Concluído',cancelled:'Cancelado'};
+ target.append(el('p',phase[cup.phase]+' • '+cup.count+'/'+cup.size+' participantes • '+(cup.game==='velha'?'Jogo da velha':'Conecta 4')));
+ if(cup.stage==='groups')target.append(el('h3','Fase de grupos • Rodada '+cup.groupRound+'/3'));
+ else if(cup.stage==='knockout')target.append(el('h3','Eliminatórias • Fase '+cup.round));
+ if(cup.champion)target.append(el('h3','Campeão: '+cup.champion));
+ for(const g of cup.groups){const panel=el('section',undefined,'cup-group');panel.append(el('h3','Grupo '+g.name));const table=el('table'),header=el('tr');
+ for(const t of ['Pos.','Jogador','J','V','E','D','Pts'])header.append(el('th',t));table.append(header);
+ g.rows.forEach((r,i)=>{const row=el('tr',undefined,i<2?'qualifying':'');for(const v of [i+1,r.player,r.played,r.w,r.d,r.l,r.points])row.append(el('td',String(v)));table.append(row);});panel.append(table);target.append(panel);}
+ if(cup.phase==='playing')for(const p of cup.pairs){const row=el('div',undefined,'room');row.append(el('span',p.players.join(' × ')+' • '+(p.settled?p.winner?'Venceu '+p.winner:'Empate':'Em disputa')));if(state.rooms.some(r=>r.key===p.room))row.append(button('Ver mesa',()=>{selected=p.room;show();$('table').scrollIntoView({block:'nearest'});}));target.append(row);}
+ target.append(el('p','3 pts por vitória, 1 por empate. Desempate: vitórias e ordem do sorteio.'));
+}
