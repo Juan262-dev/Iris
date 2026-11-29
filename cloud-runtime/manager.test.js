@@ -36,7 +36,7 @@ globalThis.fetch=async(url,opt={})=>{const u=new URL(url);if(u.hostname!=='unit.
  }
  throw Error('unexpected fetch');
 };
-const h=makeManager({relink:async uid=>{assert.equal(uid,a);pairingCalls++;},pairingStatus:uid=>{assert.equal(uid,a);return {state:'ready',code:'TEST1234'};},snapshot:()=>({ready:true,status:'conectado',desired:true,storage:'ok'}),action:async()=>{controlCalls++;return {ready:true,status:'conectado',desired:true,storage:'ok'};}});
+const h=makeManager({managerPro:async input=>({status:200,value:{action:input.action}}),relink:async uid=>{assert.equal(uid,a);pairingCalls++;},pairingStatus:uid=>{assert.equal(uid,a);return {state:'ready',code:'TEST1234'};},snapshot:()=>({ready:true,status:'conectado',desired:true,storage:'ok'}),action:async()=>{controlCalls++;return {ready:true,status:'conectado',desired:true,storage:'ok'};}});
 const server=http.createServer(async(req,res)=>{if(!await h(req,res)){res.writeHead(404);res.end();}});
 try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
@@ -61,6 +61,13 @@ try{
  assert.equal((await call('mfa-verify',{method:'POST',token:'token-a',data:{factor,code:'000000'}})).status,400);
  const verified=await call('mfa-verify',{method:'POST',token:'token-a',data:{factor,code:'123456'}});assert.equal(verified.status,200);assert.match(verified.headers.get('set-cookie'),/HttpOnly/);
  assert.equal((await call('me',{token:aal2})).status,200);
+ assert.equal((await call('manager-pro',{token:'token-b'})).status,403);
+ assert.equal((await call('manager-pro',{token:'token-a'})).status,403);
+ assert.equal((await call('manager-pro',{token:aal2})).status,200);
+ assert.equal((await call('manager-pro',{method:'POST',token:aal2,data:{action:'save',group:'bad'}})).status,400);
+ assert.equal((await call('manager-pro',{method:'POST',token:aal2,where:'https://bad.example',data:{action:'get',group:'a'.repeat(24)}})).status,403);
+ assert.equal((await call('manager-pro',{method:'POST',token:aal2,data:{action:'restore',group:'a'.repeat(24)}})).status,400);
+ assert.equal((await call('manager-pro',{method:'POST',token:aal2,data:{action:'get',group:'a'.repeat(24)}})).status,200);
  assert.equal((await call('pairing',{method:'POST',token:aal2,data:{accept:false}})).status,400);
  assert.equal((await call('pairing',{method:'POST',token:aal2,data:{accept:true},where:'https://bad.example'})).status,403);
  const paired=await call('pairing',{method:'POST',token:aal2,data:{accept:true}});assert.equal(paired.status,200);assert.equal((await paired.json()).code,'TEST1234');assert.equal(paired.headers.get('cache-control'),'no-store');assert.equal(pairingCalls,1);
