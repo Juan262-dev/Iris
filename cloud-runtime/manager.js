@@ -96,7 +96,7 @@ export function makeManager(supervisor,{now=Date.now}={}){
  if(!await isAdmin(user)||user.aal!=='aal2'||!user.verifiedFactors.length){reply(res,403,{error:'Acesso exclusivo do responsável com 2FA.'});return true;}
  if(!gate('manager-pro:'+user.id,15,60000)){reply(res,429,{error:'Limite temporário do painel.'});return true;}
  const v=post?await body(req):{action:'list'};
- if(!['list','get','save','backup','restore'].includes(v.action)||v.action!=='list'&&(!/^[a-f0-9]{24}$/.test(v.group||''))){reply(res,400,{error:'Grupo ou ação inválida.'});return true;}
+ if(v._web9||!['list','get','save','backup','restore'].includes(v.action)||v.action!=='list'&&(!/^[a-f0-9]{24}$/.test(v.group||''))){reply(res,400,{error:'Grupo ou ação inválida.'});return true;}
  if(v.action==='restore'&&v.confirm!==true){reply(res,400,{error:'Confirme a restauração.'});return true;}
  const r=await supervisor.managerPro(v);reply(res,r.status,r.value);return true;
  }
