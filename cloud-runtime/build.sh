@@ -104,6 +104,7 @@ node cloud-runtime/competitive8.test.js
 node --check cloud-runtime/managerPro8.js
 node --check cloud-runtime/manager-web/app.js
 node cloud-runtime/managerPro8.test.js
+node cloud-runtime/quoteReview8.test.js
 node --check cloud-runtime/inbound7.js
 node cloud-runtime/inbound7.test.js
 cd cloud-runtime
