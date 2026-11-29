@@ -45,5 +45,5 @@ export function proGroup(state,input={},now=Date.now()){
 export async function proMenu(state){
  if(!state.managerPro8?.menu)return null;
  const m=proConfig(state).menu,labels={geral:'GERAL',jogos:'JOGOS',midia:'ESTÚDIO',economia:'ECONOMIA',diversao:'DIVERSÃO',admin:'ADMINISTRAÇÃO'};
- return game7Visual({title:m.title,sub:'Menu do grupo • Íris 8.0',command:':menu',lines:m.order.map(k=>labels[k]+' — :menu '+k).concat(':jogos • :evolution • :studio8 • :menutexto')},proConfig(state).gameTheme);
+ return game7Visual({title:m.title,sub:'Menu do grupo • Íris 9.0',command:':menu',lines:m.order.map(k=>labels[k]+' — :menu '+k).concat(':jogos • :nexus • :studio9 • :web9')},proConfig(state).gameTheme);
 }
