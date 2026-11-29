@@ -15,13 +15,13 @@ export function makePlay9(supervisor,{clock=Date.now,siteOrigin=origin()}={}){
  try{
  if(Object.hasOwn(files,path)){if(!['GET','HEAD'].includes(req.method)){json(res,405,{error:'Método inválido.'});return true;}const [file,type]=files[path];res.writeHead(200,{'Content-Type':type});res.end(req.method==='HEAD'?undefined:await readFile(new URL(file,root)));return true;}
  if(req.method!=='POST'||req.headers.origin!==siteOrigin||req.headers['x-iris-request']!=='1'){json(res,403,{error:'Origem inválida.'});return true;}
- const v=await read(req);if(!['claim','view','create','join','move','resign','legacy','logout'].includes(v.action)){json(res,400,{error:'Ação inválida.'});return true;}
+ const v=await read(req);if(!['claim','view','create','join','start','move','resign','legacy','logout'].includes(v.action)){json(res,400,{error:'Ação inválida.'});return true;}
  if(!gate('all',180,60000)){json(res,429,{error:'Portal ocupado.'});return true;}
  let input={_web9:true,action:v.action};
  if(v.action==='claim'){if(typeof v.code!=='string'||!/^[a-f0-9]{24}$/.test(v.code)||!gate('claim',20,60000)){json(res,400,{error:'Código inválido ou limite temporário.'});return true;}input.code=v.code;}
  else{const token=tokenOf(req);if(!/^[a-f0-9]{64}$/.test(token)){json(res,401,{error:'Peça :web9 no grupo.'});return true;}if(!gate(token,40,60000)){json(res,429,{error:'Aguarde antes de atualizar.'});return true;}input.token=token;}
- if(v.action==='create'){input.game=v.game;input.bot=v.bot;input.seconds=v.seconds;}
- if(['join','move','resign'].includes(v.action))input.room=v.room;
+ if(v.action==='create'){input.game=v.game;input.bot=v.bot;input.seconds=v.seconds;input.level=v.level;input.coop=v.coop;}
+ if(['join','start','move','resign'].includes(v.action))input.room=v.room;
  if(v.action==='resign')input.confirm=v.confirm===true;
  if(v.action==='legacy'){input.game=v.game;input.arg=v.arg;input.version=v.version;}
  if(v.action==='move'){input.move=v.move;input.version=v.version;}
