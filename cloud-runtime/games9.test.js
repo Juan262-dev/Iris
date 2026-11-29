@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import {game9,games9,patienceMove,removeGames9} from './games9.js';
+import {parseExtra} from './features.js';
+import {gameCatalog,gameCommands} from './gameHub.js';
+import {gameStats} from './profileCard.js';
+import {makeGameQuotes} from './gameQuotes7.js';
+const a='a'.repeat(64),b='b'.repeat(64),c='c'.repeat(64),state={players:{[a]:{},[b]:{},[c]:{}},game7:{theme:'oceano',matches:{old:{keep:true}}}};
+const now=1000000,go=(name,arg,id=a)=>game9({state,id,name,arg,now,choose:()=>0});
+for(const k of games9){assert.equal(parseExtra(':'+k,true).name,k);assert.ok(gameCommands.has(k));assert.ok(gameCatalog[k]);const r=await go(k,'novo');assert.ok(r.changed);assert.equal((await sharp(r.text.image).metadata()).width,720);if(['batalhapalavras','logicacoop','gartic9','futebol9'].includes(k)){await go(k,'entrar',b);assert.ok((await go(k,'iniciar')).changed);}}
+const p=state.games9['paciencia:'+a];
+assert.equal(p.stock.length,24);assert.equal(p.table.flat().length,28);assert.equal(new Set([...p.stock,...p.table.flat()]).size,52);assert.deepEqual(p.hidden,[0,1,2,3,4,5,6]);
+const first=await go('paciencia','mesa');[p.table[2][0],p.table[3][0]]=[p.table[3][0],p.table[2][0]];assert.deepEqual((await go('paciencia','mesa')).text.image,first.text.image);
+assert.ok((await go('paciencia','comprar')).changed);assert.equal(p.waste.length,1);
+assert.equal(patienceMove(p,'t7 13 t1'),false);
+const demo={table:[[12,24],[38],[],[],[],[],[]],hidden:[0,0,0,0,0,0,0],foundations:[[],[],[],[]],stock:[0,13],waste:[]};
+// 13 red, 12 red cannot stack; 12 red on black king is legal.
+demo.table=[[24],[38],[],[],[],[],[]];assert.ok(patienceMove(demo,'t1 t2'));assert.deepEqual(demo.table[1],[38,24]);
+assert.ok(patienceMove(demo,'comprar'));assert.ok(patienceMove(demo,'w f2'));assert.ok(patienceMove(demo,'comprar'));assert.ok(patienceMove(demo,'w f1'));
+assert.equal(patienceMove(demo,'f1 f2'),false);
+p.table=[[],[],[],[],[],[],[51]];p.hidden=[0,0,0,0,0,0,0];p.stock=[];p.waste=[];p.foundations=Array.from({length:4},(_,i)=>Array.from({length:i===3?12:13},(_,j)=>i*13+j));
+assert.ok((await go('paciencia','t7 f4')).changed);assert.equal(p.done,true);assert.equal(gameStats(state,a).paciencia.c,1);
+assert.equal((await go('batalhapalavras','palpite mundo',c)).changed,false);
+for(const [id,w] of [[a,'mundo'],[b,'livro'],[a,'ponte'],[b,'verde'],[a,'areia']])assert.ok((await go('batalhapalavras','palpite '+w,id)).changed);
+assert.equal(gameStats(state,a).batalhapalavras.w,1);
+assert.equal((await go('logicacoop','2',b)).changed,false);
+for(const [id,v] of [[a,2],[b,1],[a,3],[b,2],[a,1],[b,3]])assert.ok((await go('logicacoop',String(v),id)).changed);
+assert.equal(gameStats(state,b).logicacoop.c,1);
+const q=state.games9['quizmilhao:'+a];assert.ok((await go('quizmilhao','dica')).changed);assert.equal((await go('quizmilhao','dica')).changed,false);
+for(const v of [2,3,3,2,4,1,2,3,4,2])assert.ok((await go('quizmilhao',String(v))).changed);assert.equal(q.done,true);assert.equal(gameStats(state,a).quizmilhao.c,1);
+for(const [id,v] of [[a,'casa'],[b,'arvore'],[a,'barco'],[b,'peixe'],[a,'flor']])assert.ok((await go('gartic9','palpite '+v,id)).changed);
+assert.equal(gameStats(state,a).gartic9.w,1);
+const f=state.games9.futebol9;assert.equal((await go('futebol9','defender')).changed,false);
+assert.equal((await go('futebol9','chute',b)).changed,false);
+await go('futebol9','drible');await go('futebol9','defender',b);await go('futebol9','chute');assert.equal(f.goals[0],1);
+for(let i=0;i<17;i++){const id=f.ids[f.turn];await go('futebol9',f.possession===f.turn?'chute':'defender',id);}
+assert.equal(f.done,true);assert.equal(f.moves,20);
+await go('futebol9','bot');const bot=state.games9.futebol9;await go('futebol9','passe');assert.equal(bot.moves,2);
+const quotes=makeGameQuotes({clock:()=>now});quotes.bind('x@g.us','x','gartic9',a);assert.deepEqual(quotes.resolve('x@g.us',{extendedTextMessage:{text:'palpite flor',contextInfo:{stanzaId:'x'}}},b),{name:'gartic9',arg:'palpite flor'});
+const stored=JSON.parse(JSON.stringify(state));assert.ok((await game9({state:stored,id:a,name:'futebol9',arg:'mesa',now})).text.image);
+removeGames9(state,b);assert.equal(state.games9.logicacoop,undefined);assert.equal(state.game7.matches.old.keep,true);
+console.log('Iris: Nexus six visual games, Klondike legal moves and concealed cards, word battle, cooperative logic, quiz, pixel art, football and persistence tests passed');
