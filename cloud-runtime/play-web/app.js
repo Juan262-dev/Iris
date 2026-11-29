@@ -5,7 +5,7 @@ function info(s){$('message').textContent=s||'';}
 function loginMode(v){logged=v;$('login').hidden=v;$('portal').hidden=!v;if(!v){state=null;selected=null;replayKey=null;replayStep=0;$('rooms').replaceChildren();$('replays').replaceChildren();$('table').hidden=true;$('replay-view').hidden=true;}}
 async function api(action,extra={}){const response=await fetch('/play/api',{method:'POST',headers:{'Content-Type':'application/json','X-Iris-Request':'1'},body:JSON.stringify({action,...extra}),credentials:'same-origin',cache:'no-store'});const data=await response.json();if(!response.ok){if(response.status===401)loginMode(false);throw Error(data.error||'Portal indisponível.');}return data;}
 function button(text,fn,disabled=false){const b=el('button',text);b.type='button';b.disabled=disabled;b.addEventListener('click',fn);return b;}
-function show(){if(!state||!logged)return;const rooms=state.rooms;$('rooms').replaceChildren();renderReplays();
+function show(){if(!state||!logged)return;const rooms=state.rooms;$('rooms').replaceChildren();renderReplays();renderLegacy();
  if(!rooms.length)$('rooms').append(el('p','Nenhuma sala. Crie uma partida.'));
  for(const r of rooms){const row=el('div',undefined,'room');row.append(el('span',(r.game==='velha'?'Jogo da velha':'Conecta 4')+' • '+r.key+' • '+(r.done?'encerrada':r.count+'/2')+(r.side?' • sua sala':'')));row.append(button('Ver',()=>{selected=r.key;show();}));if(!r.started&&!r.done&&!r.side)row.append(button('Entrar',()=>act('join',{room:r.key})));$('rooms').append(row);}
  const r=rooms.find(x=>x.key===selected);$('table').hidden=!r;$('resign').hidden=!r||!r.started||r.done||!r.side;if(!r)return;
@@ -16,7 +16,7 @@ function show(){if(!state||!logged)return;const rooms=state.rooms;$('rooms').rep
  const board=$('board');board.className=r.game;board.replaceChildren();const your=r.started&&!r.done&&r.side===r.turn;
  r.board.forEach((v,i)=>{const col=i%7,move=r.game==='velha'?i+1:col+1,legal=your&&(r.game==='velha'?!v:!r.board[col]);const b=button(v?(r.game==='velha'?(v===1?'X':'O'):'●'):(r.game==='velha'?String(i+1):'·'),()=>act('move',{room:r.key,move,version:r.version}),!legal||busy);b.className='cell '+(v===1?'red':v===2?'blue':'empty');b.setAttribute('aria-label',r.game==='velha'?'Casa '+move:'Coluna '+move);board.append(b);});
 }
-async function act(action,extra={}){if(busy)return;busy=true;try{const result=await api(action,extra);if(action==='claim'){loginMode(true);state=await api('view');}else if(action==='logout'){loginMode(false);info('Sessão encerrada.');return;}else state=result;if(action==='create'||action==='join'){selected=state.rooms.find(r=>r.side&&!r.done)?.key||selected;}info(result.notice||'');show();}catch(e){info(e.message);if(logged&&action==='move'){try{state=await api('view');}catch{}}}finally{busy=false;show();}}
+async function act(action,extra={}){if(busy)return;busy=true;try{const result=await api(action,extra);if(action==='claim'){loginMode(true);state=await api('view');}else if(action==='logout'){loginMode(false);info('Sessão encerrada.');return;}else state=result;if(action==='create'||action==='join'){selected=state.rooms.find(r=>r.side&&!r.done)?.key||selected;}info(result.notice||'');show();}catch(e){info(e.message);if(logged&&['move','legacy'].includes(action)){try{state=await api('view');}catch{}}}finally{busy=false;show();}}
 $('claim').addEventListener('submit',e=>{e.preventDefault();const code=$('code').value.trim().toLowerCase();$('code').value='';act('claim',{code});});
 $('create').addEventListener('submit',e=>{e.preventDefault();act('create',{game:$('game').value,seconds:Number($('seconds').value),bot:$('bot').checked});});
 $('resign').addEventListener('click',()=>{const r=state?.rooms.find(x=>x.key===selected);if(r&&r.side&&!r.done&&confirm('Desistir? O adversário receberá a vitória.'))act('resign',{room:r.key,confirm:true});});
@@ -43,3 +43,20 @@ $('replay-step').addEventListener('input',()=>{replayStep=Number($('replay-step'
 $('replay-prev').addEventListener('click',()=>{replayStep--;drawReplay();});
 $('replay-next').addEventListener('click',()=>{replayStep++;drawReplay();});
 $('replay-close').addEventListener('click',()=>{replayKey=null;drawReplay();});
+
+const chessPieces={wp:'♙',wn:'♘',wb:'♗',wr:'♖',wq:'♕',wk:'♔',bp:'♟',bn:'♞',bb:'♝',br:'♜',bq:'♛',bk:'♚'};
+let chessFrom=null;
+function renderLegacy(){
+ const name=$('legacy-game').value,g=state?.legacy?.[name],board=$('legacy-board'),hand=$('legacy-hand'),form=$('legacy-form');
+ board.replaceChildren();hand.replaceChildren();board.className='';form.hidden=!g?.active||!g.member||!g.started;
+ $('legacy-status').textContent=!g?.active?'Nenhuma mesa ativa ou jogo indisponível. Inicie pelo WhatsApp.':!g.started?'Aguardando início pelo WhatsApp.':name==='xadrez'?'Vez: '+(g.turn==='w'?'brancas':'pretas')+(g.check?' • xeque':''):'Vez do jogador '+g.turn+' • peças/cartas: '+g.counts.join(' / ');
+ const arg=$('legacy-arg');
+ arg.placeholder=name==='uno'?'pos 1 azul ou comprar':name==='domino'?'2 e ou comprar':'e2e4 (promoção e7e8q)';
+ if(!g?.started)return;
+ if(name==='xadrez'){board.className='chess-grid';g.board.forEach((v,i)=>{const sq='abcdefgh'[i%8]+(8-Math.floor(i/8));const btn=button(chessPieces[v]||'·',()=>{if(!chessFrom){chessFrom=sq;arg.value=sq;}else{arg.value=chessFrom+sq;chessFrom=null;}},!g.member||g.side!==g.turn);btn.className='chess-cell '+((Math.floor(i/8)+i%8)%2?'dark':'light');btn.setAttribute('aria-label',sq+' '+(chessPieces[v]||'vazia'));board.append(btn);});}
+ else{board.append(el('p',name==='uno'?'Carta da mesa: '+g.top+' • cor '+g.color:'Mesa: '+g.chain.map(t=>'['+t.join('–')+']').join(' ')));
+ for(const c of g.hand||[]){const btn=button(c.slot+' · '+c.card,()=>{arg.value=name==='uno'?'pos '+c.slot:String(c.slot);},!g.member);hand.append(btn);}
+ }
+}
+$('legacy-game').addEventListener('change',()=>{chessFrom=null;$('legacy-arg').value='';renderLegacy();});
+$('legacy-form').addEventListener('submit',e=>{e.preventDefault();const game=$('legacy-game').value,g=state?.legacy?.[game];if(g?.member)act('legacy',{game,arg:$('legacy-arg').value.trim(),version:g.version});});
