@@ -32,6 +32,9 @@ assert.equal(state.community9.birthdays[a],'01-01');assert.deepEqual(state.cardG
 assert.equal((await mutate('archive-delete',{confirm:true})).status,200);assert.equal((await get()).value.archiveAt,null);
 for(let i=0;i<10;i++)assert.equal((await mutate('save',{config:next})).status,200);
 assert.equal((await get()).value.versions.length,8);
-const html=await readFile(new URL('./manager-web/index.html',import.meta.url),'utf8'),app=await readFile(new URL('./manager-web/app.js',import.meta.url),'utf8');for(const id of ['nexus-group','nexus-events','nexus-versions','worker-cpu','runtime-graph','nexus-archive-create','nexus-event-form']){assert.ok(html.includes('id="'+id+'"'));assert.ok(app.includes(id));}
+const html=await readFile(new URL('./manager-web/index.html',import.meta.url),'utf8'),app=await readFile(new URL('./manager-web/app.js',import.meta.url),'utf8');for(const id of ['nexus-group','nexus-events','nexus-versions','worker-cpu','runtime-graph','nexus-event-form']){assert.ok(html.includes('id="'+id+'"'),id+' missing from HTML');assert.ok(app.includes(id),id+' missing from script');}
+// Archive controls are registered by a loop, not by literal DOM IDs.
+assert.ok(app.includes("$('nexus-archive-'+key).addEventListener('click'"));
+for(const [key,action] of [['create','archive-create'],['restore','archive-restore'],['events','archive-restore'],['delete','archive-delete']]){assert.ok(html.includes('id="nexus-archive-'+key+'"'));assert.ok(app.includes("['"+key+"','"+action+"',"));}
 assert.match(app,/dragstart/);
 console.log('Iris: Manager Nexus aggregate privacy, configuration history, event validation, limited recovery, retained gameplay and mobile assets tests passed');
