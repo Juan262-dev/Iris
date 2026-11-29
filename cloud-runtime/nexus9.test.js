@@ -17,13 +17,13 @@ assert.equal((await go('sala9','jogar '+k+' 1',c)).changed,false);
 assert.equal((await go('sala9','jogar '+k+' 1',b)).changed,false);
 assert.equal((await sharp((await go('sala9','ver '+k,c)).text.image).metadata()).width,720);
 for(const [id,m] of [[a,1],[b,4],[a,2],[b,5],[a,3]])assert.ok((await go('sala9','jogar '+k+' '+m,id)).changed);
-assert.equal(r.winner,1);assert.equal(d.replays.length,1);assert.equal(d.replays[0].moves.length,5);
+assert.equal(r.winner,1);assert.equal(state.competitive8.players[a].points,3);assert.equal(state.competitive8.players[b].l,1);assert.equal(d.replays.length,1);assert.equal(d.replays[0].moves.length,5);
 assert.ok(!JSON.stringify(d.replays).includes(a));assert.ok((await go('replay9',k+' 2',c)).text.image);
 assert.equal((await go('fila9','velha')).changed,true);
 assert.equal((await go('fila9','velha',b)).changed,true);
 const ranked=Object.values(d.rooms).find(r=>r.ranked&&!r.done);
 for(const [id,m] of [[a,1],[b,4],[a,2],[b,5],[a,3]])await go('sala9','jogar '+ranked.key+' '+m,id);
-assert.equal(d.ratings[a].score,1012);assert.equal(d.ratings[b].score,988);
+assert.equal(d.ratings[a].score,1012);assert.equal(d.ratings[b].score,988);assert.equal(state.competitive8.players[a].points,6);assert.equal(state.competitive8.players[b].l,2);
 assert.match((await go('liga9','')).text,/1012/);
 await go('sala9','bot velha 0');const solo=Object.values(d.rooms).find(r=>r.ids.includes('iris-nexus')&&!r.done);
 await go('sala9','jogar '+solo.key+' 1');assert.equal(solo.moves.length,2);
@@ -39,6 +39,13 @@ for(const size of [8,16]){
  for(let i=0;i<Math.log2(size);i++){now+=31000;assert.ok(nexusTick(state,now));}
  assert.equal(d.cup.phase,'done');assert.equal(d.cup.champion,ids[size-1]);assert.equal(d.cup.round,Math.log2(size));
 }
+await go('sala9','novo conecta4 0');const resign=Object.values(d.rooms).find(r=>!r.done);
+await go('sala9','entrar '+resign.key,b);const before=state.competitive8.players[b].points;
+assert.equal((await go('sala9','desistir '+resign.key,c)).changed,false);
+assert.equal((await go('sala9','desistir '+resign.key,a)).changed,true);
+assert.equal(resign.winner,2);assert.equal(state.competitive8.players[b].points,before+3);
+assert.equal((await go('sala9','desistir '+resign.key,a)).changed,false);
+assert.equal(state.competitive8.players[b].points,before+3);
 const stored=JSON.parse(JSON.stringify(state));assert.ok((await nexusFeature({state:stored,id:a,name:'liga9',now})).text.includes('Liga Nexus'));
 removeNexus(state,b);assert.equal(d.ratings[b],undefined);assert.ok(!Object.values(d.rooms).some(x=>x.ids.includes(b)));
 assert.equal(state.game7.matches.old.keep,true);assert.ok(d.replays.length<=40);
