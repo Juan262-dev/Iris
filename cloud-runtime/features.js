@@ -1,3 +1,4 @@
+import {legacyWebGames,legacyWebView,legacyWebMove} from './legacyWeb9.js';
 import {managerNexus9} from './managerNexus9.js';
 import {webView9,webCommand9} from './webGaming9.js';
 import {community9Names,communityFeature9,communityTick9,removeCommunity9} from './community9.js';
@@ -424,11 +425,21 @@ export function makeFeatures({authorizedGroups=()=>[]}={}) {
     wrapped.webGaming=({jid,actor,sock,msg,owner,input,authorized})=>groupSerial(jid,async()=>{
         const {s,state}=await readGroupRaw(jid);
         if(!authorized())return {status:403,value:{error:'Grupo não autorizado.'}};
-        const id=hash(s.key,jid+':'+actor),needsRole=state.config5?.commands?.sala9||state.config5?.commands?.web9||groupConfig(state).roles?.jogos&&groupConfig(state).roles.jogos!=='todos',role=owner?'responsavel':needsRole?await adminRole(sock,jid,msg,owner):'membro';
+        const id=hash(s.key,jid+':'+actor),needsRole=['sala9','web9',...legacyWebGames].some(k=>state.config5?.commands?.[k])||groupConfig(state).roles?.jogos&&groupConfig(state).roles.jogos!=='todos',role=owner?'responsavel':needsRole?await adminRole(sock,jid,msg,owner):'membro';
         if(!state.players[id])return {status:403,value:{error:'Registre seu perfil com :perfil.'}};
         if(!await categoryAllowed(state,'jogos',role)||!['sala9','web9'].every(k=>!state.config5?.commands?.[k]||commandPermitted(state,k,role)))return {status:403,value:{error:'Jogos limitados pelo responsável.'}};
-        const now=Date.now(),changed=nexusTick(state,now);
-        if(input.action==='view'){if(changed)await save(s,state);return {status:200,value:webView9(state,id,now)};}
+        const now=Date.now(),changed=nexusTick(state,now),allowed=legacyWebGames.filter(k=>!state.config5?.commands?.[k]||commandPermitted(state,k,role));
+        const view=()=>({...webView9(state,id,now),legacy:legacyWebView(state,id,s.key,allowed,now)});
+        if(input.action==='view'){if(changed)await save(s,state);return {status:200,value:view()};}
+        if(input.action==='legacy'){
+            if(!allowed.includes(input.game))return {status:403,value:{error:'Jogo restrito.'}};
+            if(!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return {status:429,value:{error:'Aguarde antes da próxima jogada.'}};
+            const before=competitiveSnapshot(state,input.game),r=await legacyWebMove({state,s,jid,id,actor,input,allowed,now});
+            if(!authorized())return {status:403,value:{error:'Grupo não autorizado.'}};
+            if(r.changed){competitiveApply(state,input.game,before,now);if(state.players[id])progress5(state.players[id]);}
+            if(r.changed||changed)await save(s,state);
+            return {status:r.ok?200:r.conflict?409:400,value:{...view(),notice:r.notice,...(!r.ok?{error:r.notice}:{})}};
+        }
         const arg=webCommand9(input);
         if(!arg)return {status:400,value:{error:'Ação inválida.'}};
         if(!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return {status:429,value:{error:'Aguarde antes da próxima jogada.'}};
@@ -436,7 +447,7 @@ export function makeFeatures({authorizedGroups=()=>[]}={}) {
         const r=await nexusFeature({state,id,name:'sala9',arg,owner,now,web:true});
         if(!authorized())return {status:403,value:{error:'Grupo não autorizado.'}};
         if(r.changed||changed)await save(s,state);
-        return {status:r.changed?200:400,value:{...webView9(state,id,now),notice:typeof r.text==='string'?r.text:'Mesa atualizada.',...(!r.changed?{error:r.text}:{})}};
+        return {status:r.changed?200:400,value:{...view(),notice:typeof r.text==='string'?r.text:'Mesa atualizada.',...(!r.changed?{error:r.text}:{})}};
     });
     wrapped.world=async()=>null; // RPG retired; retain legacy data without serving it.
     wrapped.stopTick=({jid,now})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);const before=competitiveSnapshot(state,'stop');const result=stopTick(state,now);if(result.changed){competitiveApply(state,'stop',before,now);await save(s,state);}return result.text;});
