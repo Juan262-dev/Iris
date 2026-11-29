@@ -370,6 +370,7 @@ export function makeFeatures() {
             const exitAllowed=['sair','apagar','off'].includes(arg)&&(['uno','domino','unobot','ludo','sudoku','termo','xadrez','fun','perfilpublico','pacotefig','colagem','festival','imobiliario','trilha','expedicao','reliquia','guilda','simulado','desafioestudo','festivalinfinity','stop',...games7,...games8,'equipe8','rummimulti','gamao','imagemeacao'].includes(name));
             if(req&&!exitAllowed&&!commandPermitted(state,name,await adminRole(sock,jid,msg,owner)))return input.shorthand?null:'Comando restrito pelo responsável.';
             if(gameCommands.has(name)&&!exitAllowed){const required=groupConfig(state).roles?.jogos;const role=owner?'responsavel':required&&required!=='todos'?await adminRole(sock,jid,msg,owner):'membro';if(!await categoryAllowed(state,'jogos',role))return input.shorthand?null:'Jogos limitados pelo responsável.';}
+            if(readOnlyMedia.has(name)&&name!=='menufun'){const required=groupConfig(state).roles?.midia;const role=owner?'responsavel':required&&required!=='todos'?await adminRole(sock,jid,msg,owner):'membro';if(!await categoryAllowed(state,'midia',role))return 'Mídias limitadas pelo responsável.';}
             const before=Object.fromEntries(Object.entries(state.players).map(([k,p])=>[k,[p.xp,p.coins,p.coop5]]));
             const competitiveGame=name==='resposta'?'quiz':name;const competitiveBefore=competitiveSnapshot(state,competitiveGame);
             return withGameTheme8(gameTheme8(state),()=>context5.run({jid,data,token,before,competitiveGame,competitiveBefore},async()=>{
@@ -383,10 +384,20 @@ export function makeFeatures() {
     const wrapped=input=>execute(input,input.command.name,()=>handle(input),readOnlyMedia.has(input.command.name));
     wrapped.chessMove=input=>execute({...input,shorthand:true},'xadrez',()=>handle.chessMove(input));
     wrapped.activity=input=>execute({...input,shorthand:true},input.command.name,()=>handle.activity(input));
-    wrapped.managerPro=({jid,input})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);const result=proGroup(state,input);if(result.changed)await save(s,state);return {status:result.status,value:result.value};});
+    wrapped.managerPro=({jid,input,authorized=()=>false})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);if(!authorized())return {status:403,value:{error:'Grupo não autorizado.'}};const result=proGroup(state,input);if(result.changed)await save(s,state);return {status:result.status,value:result.value};});
     wrapped.world=async()=>null; // RPG retired; retain legacy data without serving it.
     wrapped.stopTick=({jid,now})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);const before=competitiveSnapshot(state,'stop');const result=stopTick(state,now);if(result.changed){competitiveApply(state,'stop',before,now);await save(s,state);}return result.text;});
     wrapped.game7Tick=({jid,now})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);const snapshots=Object.fromEntries(['conecta4','reversi','pontinhos'].map(k=>[k,competitiveSnapshot(state,k)]));const result=await game7Tick(state,now);const backed=proDaily(state,now);if(result.changed||backed){for(const [k,b] of Object.entries(snapshots))competitiveApply(state,k,b,now);await save(s,state);}return result.notices;});
+    wrapped.tickAll=({jid,now})=>groupSerial(jid,async()=>{
+        const {s,state}=await readGroupRaw(jid);
+        const action=scheduleAction(state.mega?.schedule,now);
+        const before=competitiveSnapshot(state,'stop'),stop=stopTick(state,now);
+        if(stop.changed)competitiveApply(state,'stop',before,now);
+        const snapshots=Object.fromEntries(['conecta4','reversi','pontinhos'].map(k=>[k,competitiveSnapshot(state,k)]));
+        const games=await game7Tick(state,now);if(games.changed)for(const [k,b] of Object.entries(snapshots))competitiveApply(state,k,b,now);
+        const backed=proDaily(state,now);if(stop.changed||games.changed||backed)await save(s,state);
+        return {action,stop:stop.text,notices:games.notices};
+    });
     wrapped.schedule=handle.schedule;wrapped.welcome=handle.welcome;
     return wrapped;
 }
