@@ -1,7 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import {gameStats} from './profileCard.js';
 import {game7Visual} from './gameVisual.js';
-const allowed=new Set('uno xadrez velhadupla velha naval damas memoria detetive stop coop forca numero ppt quiz encoded inverse campeonato ludo sudoku termo domino unobot cruzadas 2048 quizmulti batalhaconhecimento tesouro bingoeducativo conecta4 reversi mastermind nonograma rummikub rummimulti gamao imagemeacao pontinhos deslizante diferencas quizmusical investigacao campominado kenken kakuro mahjong cobrinha tetris quizbandeiras quizgeografia escape casos'.split(' '));
+const allowed=new Set('uno xadrez velhadupla velha naval damas memoria detetive stop coop forca numero ppt quiz encoded inverse campeonato ludo sudoku termo domino unobot cruzadas 2048 quizmulti batalhaconhecimento tesouro bingoeducativo conecta4 reversi mastermind nonograma rummikub rummimulti gamao imagemeacao pontinhos deslizante diferencas quizmusical investigacao campominado kenken kakuro mahjong cobrinha tetris quizbandeiras quizgeografia escape casos paciencia batalhapalavras logicacoop quizmilhao gartic9 futebol9'.split(' '));
 export const competitive8=['temporadacompetitiva','rankequipe8','segredos8','passaporte8'];
 const month=now=>new Date(now).toISOString().slice(0,7);
 const db=(state,now)=>{const d=state.competitive8??={month:month(now),players:{},teams:{},archive:[]};if(d.month!==month(now)){d.archive.unshift({month:d.month,top:Object.values(d.players).map(p=>p.points).sort((a,b)=>b-a).slice(0,10)});d.archive=d.archive.slice(0,3);d.month=month(now);d.players={};d.teams={};}return d;};
