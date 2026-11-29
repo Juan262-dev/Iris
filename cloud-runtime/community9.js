@@ -10,7 +10,7 @@ const db=s=>s.community9??={events:{},clubs:{},poll:null,goal:null,birthdays:{},
 const items=['estrela','lua','cometa','planeta','galaxia','aurora'];
 const album=(d,id)=>d.albums[id]??={items:[],claimed:[]};
 const fmt=n=>new Date(n-3*3600000).toISOString().slice(0,16).replace('T',' ')+' (Brasília)';
-function parseDate(s){if(!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(s))return null;const n=Date.parse(s.replace(' ','T')+':00-03:00');return Number.isFinite(n)&&fmt(n).slice(0,16)===s?n:null;}
+function parseDate(s,now){const relative=/^(hoje|amanh[aã]) (\d\d:\d\d)$/i.exec(s);if(relative)s=localDay(now+(relative[1].toLowerCase()==='hoje'?0:DAY))+' '+relative[2];if(!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(s))return null;const n=Date.parse(s.replace(' ','T')+':00-03:00');return Number.isFinite(n)&&fmt(n).slice(0,16)===s?n:null;}
 function prune(d,now){
  let change=false;
  for(const [k,e] of Object.entries(d.events))if(e.at+7*DAY<=now){delete d.events[k];change=true;}
@@ -39,8 +39,8 @@ export async function communityFeature9({state,id,name,arg='',admin=false,now=Da
   const events=Object.entries(d.events).sort((a,b)=>a[1].at-b[1].at).filter(([,e])=>e.at>=now);
   if(name==='calendario9'||!raw||lower==='lista')return visual('CALENDÁRIO NEXUS',events.slice(0,12).flatMap(([k,e])=>[e.title+' • '+k,fmt(e.at)+' • '+e.ids.length+' inscritos']).concat(':evento9 criar Título | AAAA-MM-DD HH:MM',':evento9 entrar CÓDIGO | sair CÓDIGO'));
   if(lower.startsWith('criar ')){
-   if(!admin)return reply('Somente administradores podem criar eventos.');const t=clean(parts[0].slice(6),48),at=parseDate(parts[1]||'');
-   if(parts.length!==2||!t||at===null||at<=now||at>now+90*DAY||Object.keys(d.events).length>=12)return reply('Use :evento9 criar Título | AAAA-MM-DD HH:MM (até 90 dias, horário de Brasília).');
+   if(!admin)return reply('Somente administradores podem criar eventos.');const t=clean(parts[0].slice(6),48),at=parseDate(parts[1]||'',now);
+   if(parts.length!==2||!t||at===null)return reply('Formato inválido. Use :evento9 criar Título | hoje 18:00, amanhã 18:00 ou AAAA-MM-DD HH:MM. Horário de Brasília.');if(at<=now)return reply('O horário já passou. Escolha um horário futuro (Brasília).');if(at>now+90*DAY)return reply('Escolha uma data nos próximos 90 dias.');if(Object.keys(d.events).length>=12)return reply('Limite de 12 eventos. Cancele um evento antes de criar outro.');
    const k=code();d.events[k]={title:t,at,ids:[]};return reply('Evento '+k+' criado: '+t+' • '+fmt(at)+'. Inscrição voluntária: :evento9 entrar '+k,true);
   }
   const m=/^(entrar|sair|cancelar|ver) ([a-f0-9]{8})$/.exec(lower),e=m&&d.events[m[2]];if(!e)return reply('Evento indisponível.');
