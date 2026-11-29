@@ -1,8 +1,8 @@
 'use strict';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
-let state=null,selected=null,busy=false,logged=false,replayKey=null,replayStep=0;
+let state=null,selected=null,busy=false,logged=false,replayKey=null,replayStep=0,lastBoard=null;
 function info(s){$('message').textContent=s||'';}
-function loginMode(v){logged=v;$('login').hidden=v;$('portal').hidden=!v;if(!v){state=null;selected=null;replayKey=null;replayStep=0;$('rooms').replaceChildren();$('replays').replaceChildren();$('table').hidden=true;$('replay-view').hidden=true;}}
+function loginMode(v){logged=v;$('login').hidden=v;$('portal').hidden=!v;if(!v){state=null;selected=null;replayKey=null;replayStep=0;lastBoard=null;$('rooms').replaceChildren();$('replays').replaceChildren();$('table').hidden=true;$('replay-view').hidden=true;}}
 async function api(action,extra={}){const response=await fetch('/play/api',{method:'POST',headers:{'Content-Type':'application/json','X-Iris-Request':'1'},body:JSON.stringify({action,...extra}),credentials:'same-origin',cache:'no-store'});const data=await response.json();if(!response.ok){if(response.status===401)loginMode(false);throw Error(data.error||'Portal indisponível.');}return data;}
 function button(text,fn,disabled=false){const b=el('button',text);b.type='button';b.disabled=disabled;b.addEventListener('click',fn);return b;}
 function show(){if(!state||!logged)return;const rooms=state.rooms;$('rooms').replaceChildren();renderReplays();renderLegacy();
@@ -14,7 +14,7 @@ function show(){if(!state||!logged)return;const rooms=state.rooms;$('rooms').rep
  $('timer').textContent=r.deadline&&!r.done?'Prazo do turno: '+new Date(r.deadline).toLocaleTimeString('pt-BR'):'';
  $('status').textContent='Jogadas: '+r.version+' • '+(r.side?'Você: jogador '+r.side:'Somente observação');
  const board=$('board');board.className=r.game;board.replaceChildren();const your=r.started&&!r.done&&r.side===r.turn;
- r.board.forEach((v,i)=>{const col=i%7,move=r.game==='velha'?i+1:col+1,legal=your&&(r.game==='velha'?!v:!r.board[col]);const b=button(v?(r.game==='velha'?(v===1?'X':'O'):'●'):(r.game==='velha'?String(i+1):'·'),()=>act('move',{room:r.key,move,version:r.version}),!legal||busy);b.className='cell '+(v===1?'red':v===2?'blue':'empty');b.setAttribute('aria-label',r.game==='velha'?'Casa '+move:'Coluna '+move);board.append(b);});
+ r.board.forEach((v,i)=>{const col=i%7,move=r.game==='velha'?i+1:col+1,legal=your&&(r.game==='velha'?!v:!r.board[col]);const b=button(v?(r.game==='velha'?(v===1?'X':'O'):'●'):(r.game==='velha'?String(i+1):'·'),()=>act('move',{room:r.key,move,version:r.version}),!legal||busy);b.className='cell '+(v===1?'red':v===2?'blue':'empty')+(lastBoard?.key===r.key&&v&&lastBoard.b[i]!==v?' just-played':'');b.setAttribute('aria-label',r.game==='velha'?'Casa '+move:'Coluna '+move);board.append(b);});lastBoard={key:r.key,b:r.board.slice()};
 }
 async function act(action,extra={}){if(busy)return;busy=true;try{const result=await api(action,extra);if(action==='claim'){loginMode(true);state=await api('view');}else if(action==='logout'){loginMode(false);info('Sessão encerrada.');return;}else state=result;if(action==='create'||action==='join'){selected=state.rooms.find(r=>r.side&&!r.done)?.key||selected;}info(result.notice||'');show();}catch(e){info(e.message);if(logged&&['move','legacy'].includes(action)){try{state=await api('view');}catch{}}}finally{busy=false;show();}}
 $('claim').addEventListener('submit',e=>{e.preventDefault();const code=$('code').value.trim().toLowerCase();$('code').value='';act('claim',{code});});
