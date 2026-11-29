@@ -50,6 +50,12 @@ registry.bind({jid,recipient:ra,messageId:'self',name:'domino',actor:'owner@self
 assert.equal(registry.resolve(quote(rb,'self','2d',true),[ra,rb]).actor,'owner@self');
 assert.equal(registry.resolve(quote(rb,'self','2d',true),[ra]),null);
 assert.equal(privateMove('uno','2 azul'),'pos 2 azul');assert.equal(privateMove('naval','b4'),'b4');assert.equal(privateMove('domino','2d'),'2d');
+registry.bind({jid,recipient:ra,messageId:'page1',name:'uno',actor:a,owner:false});
+registry.bind({jid,recipient:ra,messageId:'page2',name:'uno',actor:a,owner:false,append:true});
+assert.ok(registry.resolve(quote(ra,'page1','2 azul')));
+assert.ok(registry.resolve(quote(ra,'page2','25')));
+registry.consume(registry.resolve(quote(ra,'page1','2 azul')));
+assert.equal(registry.resolve(quote(ra,'page2','25')),null);
 clock=101;assert.equal(registry.resolve(quote(ra,'self','2d',true),[ra]),null);
 removeRummi(state,a);assert.equal(state.rummi8,undefined);
 console.log('Iris: Evolution Rummikub multiplayer, meld atomicity, private hand isolation and verified private image reply tests passed');
