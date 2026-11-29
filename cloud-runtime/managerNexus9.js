@@ -19,8 +19,9 @@ export async function managerNexus9(state,input,now=Date.now()){
  if(action==='event-create'||action==='event-cancel'){
   let arg;if(action==='event-create'){if(typeof input.title!=='string'||input.title.includes('|')||typeof input.date!=='string'||!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(input.date))return out(400,{error:'Título ou data inválidos.'});arg='criar '+input.title+' | '+input.date;}
   else{if(input.confirm!==true||!/^[a-f0-9]{8}$/.test(input.event||''))return out(400,{error:'Confirme o cancelamento.'});arg='cancelar '+input.event;}
-  const r=await communityFeature9({state,id:'manager',name:'evento9',arg,admin:true,now});
-  return out(r.changed?200:400,r.changed?{...summary(),notice:r.text}:{error:r.text},r.changed);
+  const before=new Set(Object.keys(state.community9?.events||{}));const r=await communityFeature9({state,id:'manager',name:'evento9',arg,admin:true,now});
+  const applied=action==='event-create'?Object.keys(state.community9?.events||{}).some(k=>!before.has(k)):before.has(input.event)&&!Object.hasOwn(state.community9?.events||{},input.event)&&r.text==='Evento cancelado.';
+  return out(applied?200:400,applied?{...summary(),notice:r.text}:{error:r.text},r.changed);
  }
  if(!['save','backup','restore','version-restore','archive-create','archive-delete','archive-restore'].includes(action))return out(400,{error:'Ação inválida.'});
  if(input.revision!==base().revision)return out(409,{error:'Configuração mudou. Atualize antes de salvar.'});
