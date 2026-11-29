@@ -2,13 +2,18 @@ import { startHeadlessBot } from './bot.js';
 import { runtimeStatus,setRuntime } from './runtimeStatus.js';
 const sendPairing=(type,code)=>{if(process.connected)try{process.send({type,code});}catch{}};
 const life={stopping:false,relink:process.argv.includes('--relink'),onPairingCode:code=>sendPairing('pairing-code',code),onPairingClear:()=>sendPairing('pairing-clear'),onPairingError:()=>sendPairing('pairing-error')};let stopping=false;
-function report(){if(process.connected)try{process.send({type:'status',status:runtimeStatus().whatsapp,storage:runtimeStatus().storage,memory:Math.round(process.memoryUsage().rss/1048576)});}catch{}}
+function report(){const d=runtimeStatus();if(process.connected)try{process.send({type:'status',status:d.whatsapp,storage:d.storage,memory:Math.round(process.memoryUsage().rss/1048576),diagnostics:Object.fromEntries(['media','commands','processed','errors','dropped','slow'].map(k=>[k,d[k]]))});}catch{}}
 const tick=setInterval(report,2000);tick.unref();
 const startup=startHeadlessBot(0,life);
 async function stop(){if(stopping)return;stopping=true;life.stopping=true;try{await startup;await life.stop?.();}catch{console.error('Iris worker: graceful shutdown failed');}finally{clearInterval(tick);process.exit(0);}}
-let worldPending=0;
+let worldPending=0,proPending=0;
 process.on('message',m=>{
  if(m?.type==='stop'){void stop();return;}
+ if(m?.type==='manager-pro'&&Number.isSafeInteger(m.id)){
+ const send=result=>{if(process.connected)try{process.send({type:'manager-pro-result',id:m.id,result});}catch{}};
+ if(stopping||!life.managerPro||proPending>=2){send({status:503,value:{error:'Painel ocupado.'}});return;}
+ proPending++;Promise.resolve().then(()=>life.managerPro(m.input)).then(send,()=>send({status:503,value:{error:'Não foi possível concluir.'}})).finally(()=>proPending--);return;
+ }
  if(m?.type!=='world'||!Number.isSafeInteger(m.id))return;
  const send=result=>{if(process.connected)try{process.send({type:'world-result',id:m.id,result});}catch{}};
  if(stopping||!life.world||worldPending>=16){send({status:503});return;}
