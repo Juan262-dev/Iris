@@ -84,7 +84,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
         if(input?.action==='list')return {status:200,value:{groups:groups.map(jid=>({ref:groupRef8(jid),label:'Grupo '+groupRef8(jid).slice(0,6)})),limited:chats.list().length>100}};
         const jid=groups.find(j=>groupRef8(j)===input?.group);
         if(!jid||!chats.has(jid))return {status:404,value:{error:'Grupo não autorizado ou referência expirada.'}};
-        return features.managerPro({jid,input});
+        return features.managerPro({jid,input,authorized:()=>!closed&&!lifecycle.stopping&&chats.has(jid)});
     };
     const seen = new Set();
     const allowCommand = makeLimiter();
@@ -101,10 +101,10 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
         scheduleWork=(async()=>{
             for(const jid of chats.list()){
                 if(closed||!chats.has(jid))continue;
-                try{const action=await features.schedule({jid,now:Date.parse(stamp+':00Z')});
-                    if(action&&!closed&&chats.has(jid))await sock.groupSettingUpdate(jid,action);
-                    const stopResult=await features.stopTick({jid,now:Date.now()});if(stopResult&&!closed&&chats.has(jid))await sock.sendMessage(jid,await gameNotice('STOP',stopResult).catch(()=>({text:stopResult})));
-                    for(const notice of await features.game7Tick({jid,now:Date.now()})){if(!closed&&chats.has(jid))await sock.sendMessage(jid,notice.content);}
+                try{const result=await features.tickAll({jid,now:Date.now()});
+                    if(result.action&&!closed&&chats.has(jid))await sock.groupSettingUpdate(jid,result.action);
+                    if(result.stop&&!closed&&chats.has(jid))await sock.sendMessage(jid,await gameNotice('STOP',result.stop).catch(()=>({text:result.stop})));
+                    for(const notice of result.notices){if(!closed&&chats.has(jid))await sock.sendMessage(jid,notice.content);}
                 }catch{console.error('Iris: scheduled group update failed');}
             }
         })().catch(()=>console.error('Iris: schedule tick failed')).finally(()=>{scheduleWork=null;});
