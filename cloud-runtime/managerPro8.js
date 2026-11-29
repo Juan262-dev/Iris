@@ -1,10 +1,11 @@
-import {createHash} from 'node:crypto';
+import {createHash,createHmac,randomBytes} from 'node:crypto';
 import {groupConfig,groupThemes,categories4} from './community4.js';
 import {game7Visual} from './gameVisual.js';
 const categories=['geral','jogos','midia','economia','diversao','admin'],themes=['iris','neon','madeira','oceano','amoled'],roles=['todos','admin','responsavel'];
 const plain=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const title=v=>typeof v==='string'&&/^[\p{L}\p{M}\p{N} .!?_-]{1,32}$/u.test(v.trim())?v.trim():null;
-export const groupRef8=jid=>createHash('sha256').update(String(jid)).digest('hex').slice(0,24);
+const refKey=randomBytes(32);
+export const groupRef8=jid=>createHmac('sha256',refKey).update(String(jid)).digest('hex').slice(0,24);
 export function proConfig(state){
  const c=state.config4||{},m=state.managerPro8?.menu||{};
  return {theme:Object.hasOwn(groupThemes,c.theme)?c.theme:'iris',gameTheme:themes.includes(state.game7?.theme)?state.game7.theme:'iris',spam:c.spam==='rigoroso'?'rigoroso':'normal',roles:Object.fromEntries(categories4.map(k=>[k,roles.includes(c.roles?.[k])?c.roles[k]:'todos'])),menu:{title:title(m.title)||'Íris Cloud Evolution',order:Array.isArray(m.order)&&m.order.length===categories.length&&new Set(m.order).size===categories.length&&m.order.every(k=>categories.includes(k))?m.order.slice():categories.slice()},auto:state.managerPro8?.auto===true};
