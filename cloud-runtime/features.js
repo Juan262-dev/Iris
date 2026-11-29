@@ -1,3 +1,4 @@
+import {studio9Names} from './studio9.js';
 import {interNames,interFeature} from './inter9.js';
 import {cardGames9,cardGame9,removeCardGames9} from './cardGames9.js';
 import {games9,game9,removeGames9} from './games9.js';
@@ -43,7 +44,7 @@ import {gameCatalogVisual,visualGameResponse} from './gameVisual.js';
 import { context5,serialGroups,commandToken,alreadyApplied,markApplied,prune5 } from './transaction5.js';
 import { settings, seal, unseal, request } from '../lib/Initialize/cloudStorage.js';
 
-const simple = new Set(['menu','ping','status','saldo','diario','ranking','dado','moeda','quiz','resposta','perfil','sair','grupo','abrir','fechar','figurinha','s','slonga','som','chat','ia','piada','curiosidade','ppt','numero','xadrez','meme','texto','missoes','resgatar','boasvindas','velha','forca','loja','comprar','inventario','nivel','conquistas','regras','definirregras','criar','remover','usar','comandos','diagnostico',...groupCommands,...converterNames,...gameNames,...economyNames,...adminNames,...studioNames,...games3,...social3,...media3Names,...originalMedia,...originalGames,...originalAdmin,...profileCommands,...funNames,...funMediaNames,...games4,tournamentCommand,...admin4,...economy4,...media4,...packCommands,...interface4,...games5,...community5,...media5,...studio8Names,'pacotes8',collage5,'menutexto','jogos','world',...infinityCommands,...games7,...controls7,...games8,...controls8,...competitive8,...nexusNames,...interNames,...games9,...cardGames9,'gruporef8','rummimulti','gamao','imagemeacao']);
+const simple = new Set(['menu','ping','status','saldo','diario','ranking','dado','moeda','quiz','resposta','perfil','sair','grupo','abrir','fechar','figurinha','s','slonga','som','chat','ia','piada','curiosidade','ppt','numero','xadrez','meme','texto','missoes','resgatar','boasvindas','velha','forca','loja','comprar','inventario','nivel','conquistas','regras','definirregras','criar','remover','usar','comandos','diagnostico',...groupCommands,...converterNames,...gameNames,...economyNames,...adminNames,...studioNames,...games3,...social3,...media3Names,...originalMedia,...originalGames,...originalAdmin,...profileCommands,...funNames,...funMediaNames,...games4,tournamentCommand,...admin4,...economy4,...media4,...packCommands,...interface4,...games5,...community5,...media5,...studio8Names,...studio9Names,'pacotes8',collage5,'menutexto','jogos','world',...infinityCommands,...games7,...controls7,...games8,...controls8,...competitive8,...nexusNames,...interNames,...games9,...cardGames9,'gruporef8','rummimulti','gamao','imagemeacao']);
 for(const name of retiredGames)simple.delete(name);
 const needsOwner = new Set(['abrir','fechar','criar','remover','definirregras','boasvindas',...groupOwnerCommands,'advertir','advertencias','limparadvertencia','agenda','sugestoes','limparsugestoes','prefixo','backup',...originalAdmin,'backupinfinity']);
 export function parseExtra(text, owner) {
@@ -162,7 +163,7 @@ export function makeFeatures({authorizedGroups=()=>[]}={}) {
             return name === 'abrir' ? '🌸 Grupo aberto para mensagens.' : '🌸 Grupo restrito a administradores.';
         }
         if (name === 'menufun') return await funMenu();
-        if(media4.includes(name)||media5.includes(name)||studio8Names.includes(name)||infinityMedia.includes(name)){
+        if(media4.includes(name)||media5.includes(name)||studio8Names.includes(name)||studio9Names.includes(name)||infinityMedia.includes(name)){
             if(!actor)return null;const {state}=await readGroup(jid);
             const role=groupConfig(state).roles?.midia&&groupConfig(state).roles.midia!=='todos'?await adminRole(sock,jid,msg,owner):owner?'responsavel':'membro';
             if(!await categoryAllowed(state,'midia',role))return 'Recurso limitado pelo responsável.';
@@ -175,7 +176,7 @@ export function makeFeatures({authorizedGroups=()=>[]}={}) {
                 if(name==='videoarte')return await professionalMedia(msg,'videofiltro',arg);}
                 catch{return 'Envie uma imagem própria autorizada ou use :cartaoarte texto.';}
             }
-            return (media5.includes(name)||studio8Names.includes(name))?professionalMedia(msg,name,arg):newMedia(msg,name,arg);
+            return (media5.includes(name)||studio8Names.includes(name)||studio9Names.includes(name))?professionalMedia(msg,name,arg):newMedia(msg,name,arg);
         }
         if (name === 's' || name === 'figurinha' || name === 'slonga' || name === 'som' || name === 'texto' || name === 'meme' || converterNames.includes(name) || studioNames.includes(name) || media3Names.includes(name) || originalMedia.includes(name) || funMediaNames.includes(name)) {
             const key = jid + ':' + actor;
@@ -380,7 +381,7 @@ export function makeFeatures({authorizedGroups=()=>[]}={}) {
         if(welcomeCooldown.size>100)welcomeCooldown.delete(welcomeCooldown.keys().next().value);
         return action==='add'&&state.community?.welcomeText?'🌸 '+state.community.welcomeText:message;
     };
-    const readOnlyMedia=new Set(['s','figurinha','slonga','som','texto','meme','menufun',...converterNames,...studioNames,...media3Names,...originalMedia,...funMediaNames,...media4,...media5,...studio8Names,...infinityMedia]);
+    const readOnlyMedia=new Set(['s','figurinha','slonga','som','texto','meme','menufun',...converterNames,...studioNames,...media3Names,...originalMedia,...funMediaNames,...media4,...media5,...studio8Names,...studio9Names,...infinityMedia]);
     async function execute(input,name,fn,readOnly=false){
         const {jid,actor,sock,msg,owner}=input;
         if(!jid)return null;
