@@ -375,7 +375,7 @@ export function makeFeatures() {
             const competitiveGame=name==='resposta'?'quiz':name;const competitiveBefore=competitiveSnapshot(state,competitiveGame);
             return withGameTheme8(gameTheme8(state),()=>context5.run({jid,data,token,before,competitiveGame,competitiveBefore},async()=>{
               const response=await fn();
-              if(gameTheme8(state)!=='iris'&&typeof response==='string'&&Object.hasOwn(gameCatalog,competitiveGame))return visualGameResponse(competitiveGame,gameCatalog[competitiveGame][0],response).catch(()=>response);
+              if(!input.privateReply&&gameTheme8(state)!=='iris'&&typeof response==='string'&&Object.hasOwn(gameCatalog,competitiveGame))return visualGameResponse(competitiveGame,gameCatalog[competitiveGame][0],response).catch(()=>response);
               return response;
             }));
         };
