@@ -1,3 +1,4 @@
+import {webSessions9} from './webGaming9.js';
 import {studio9Names,studioFeature9} from './studio9.js';
 import {groupRef8} from './managerPro8.js';
 import {studio8Names,studioFeature8} from './studio8.js';
@@ -79,8 +80,17 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
     const ownStopRoutes=()=>stopSelfRoutes(sock.user,auth.state.creds.me,unoRoute);
     const stopCandidate=msg=>stopPrivateCandidate({fromMe:msg.key?.fromMe===true,jid:msg.key?.remoteJid,message:msg.message,plain:msg.message?.conversation||msg.message?.extendedTextMessage?.text||'',tickets:stopTickets,selfRoutes:ownStopRoutes(),normalize:unoRoute});
     lifecycle.world=()=>({status:410});
+    const webSessions=webSessions9();
+    const webAllowed=jid=>!closed&&!lifecycle.stopping&&chats.has(jid);
+    const webCheck=async identity=>webAllowed(identity.jid)&&(!identity.owner||ownStopRoutes().includes(identity.recipient))&&await worldRecipient({jid:identity.jid,route:identity.recipient})===identity.recipient;
     lifecycle.managerPro=async input=>{
         if(closed||lifecycle.stopping)return {status:503,value:{error:'Sessão indisponível.'}};
+        if(input?._web9===true){
+            if(input.action==='claim'){const token=webSessions.claim(input.code);return token?{status:200,value:{token}}:{status:401,value:{error:'Código inválido ou expirado.'}};}
+            if(input.action==='logout'){webSessions.logout(input.token);return {status:200,value:{ok:true}};}
+            const identity=webSessions.get(input.token);if(!identity||!await webCheck(identity)){webSessions.logout(input.token);return {status:401,value:{error:'Acesso expirado. Peça :web9 novamente.'}};}
+            return features.webGaming({...identity,sock,msg:{key:{participant:identity.actor}},input,authorized:()=>webAllowed(identity.jid)&&webSessions.get(input.token)===identity});
+        }
         const groups=chats.list().filter(jid=>chats.has(jid)).slice(0,100);
         if(input?.action==='list')return {status:200,value:{groups:groups.map(jid=>({ref:groupRef8(jid),label:'Grupo '+groupRef8(jid).slice(0,6)})),limited:chats.list().length>100}};
         const jid=groups.find(j=>groupRef8(j)===input?.group);
@@ -175,7 +185,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
         if(closed||!event?.id?.endsWith('@g.us')||!chats.has(event.id)||!['add','remove'].includes(event.action))return;
         const jid=event.id, action=event.action, count=event.participants?.length||0;
         commandQueue=commandQueue.then(async()=>{
-            if(action==='remove'){stopTickets.revokeGroup(jid);gameQuotes.revoke(jid);privateQuotes.revoke(jid);}
+            if(action==='remove'){stopTickets.revokeGroup(jid);gameQuotes.revoke(jid);privateQuotes.revoke(jid);webSessions.revoke(jid);}
             if(closed||!chats.has(jid))return;
             const message=await features.welcome({jid,action,count});
             if(message&&!closed&&chats.has(jid))await sock.sendMessage(jid,{text:message});
@@ -312,6 +322,16 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
                 } else if (activity) {
                     try{response=await features.activity({jid,actor,command:activity,sock,msg,owner});}
                     catch{console.error('Iris: short activity processing failed');}
+                } else if(extra?.name==='web9'){
+                    if(extra.arg.toLowerCase()==='sair'){webSessions.revoke(jid,actor);response='Acesso ao portal encerrado.';}
+                    else try{
+                        const recipient=owner?stopSelfRecipient(ownStopRoutes()):await worldRecipient({jid,route:unoRoute(msg.key?.participant)});
+                        const identity={jid,actor,recipient,owner};
+                        if(!recipient||!await webCheck(identity))response='Não consegui verificar seu privado.';
+                        else {const check=await features.webGaming({...identity,sock,msg,input:{action:'view'},authorized:()=>webAllowed(jid)});
+                        if(check.status!==200)response=check.value.error;
+                        else {const code=webSessions.issue(identity);if(!code)response='Portal ocupado.';else try{await sock.sendMessage(recipient,{text:'Portal Nexus: https://iris-cloud-oqit.onrender.com/play\nSeu código individual (3 minutos, uso único): '+code+'\nNão compartilhe. Sessão de 30 minutos.'});response='Código enviado no privado. Abra o portal Nexus.';}catch{webSessions.revoke(jid,actor);response='Não consegui enviar o código no privado.';}}}
+                    }catch{response='Portal indisponível.';}
                 } else if(extra?.name==='stop'&&extra.arg.toLowerCase()==='pv'){
                     try{const result=await runFeature(extra,jid,actor,msg,owner);if(!result?.stopPrivate)response=result;else{
                         const recipient=owner?stopSelfRecipient(ownStopRoutes()):await worldRecipient({jid,route:unoRoute(msg.key?.participant)})||await worldRecipient({jid,route:unoRoute(msg.key?.participantAlt)});
