@@ -325,7 +325,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
                 } else if(extra?.name==='web9'){
                     if(extra.arg.toLowerCase()==='sair'){webSessions.revoke(jid,actor);response='Acesso ao portal encerrado.';}
                     else try{
-                        const recipient=owner?stopSelfRecipient(ownStopRoutes()):await worldRecipient({jid,route:unoRoute(msg.key?.participant)});
+                        const recipient=owner?stopSelfRecipient(ownStopRoutes()):await worldRecipient({jid,route:unoRoute(msg.key?.participant)})||await worldRecipient({jid,route:unoRoute(msg.key?.participantAlt)});
                         const identity={jid,actor,recipient,owner};
                         if(!recipient||!await webCheck(identity))response='Não consegui verificar seu privado.';
                         else {const check=await features.webGaming({...identity,sock,msg,input:{action:'view'},authorized:()=>webAllowed(jid)});
