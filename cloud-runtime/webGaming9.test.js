@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {webSessions9,webView9,webCommand9} from './webGaming9.js';
+import {makePlay9} from './play9.js';
+import {nexusFeature} from './nexus9.js';
+import {communityFeature9} from './community9.js';
+import {parseExtra} from './features.js';
+import {gameCommands} from './gameHub.js';
+let now=1000000;const sessions=webSessions9({clock:()=>now}),a={jid:'a@g.us',actor:'a',recipient:'private',owner:false},b={...a,actor:'b'};
+let code=sessions.issue(a);assert.match(code,/^[a-f0-9]{24}$/);const token=sessions.claim(code);assert.equal(sessions.claim(code),null);assert.equal(sessions.get(token).actor,'a');
+const old=sessions.issue(a);assert.equal(sessions.get(token),null);now+=180001;assert.equal(sessions.claim(old),null);code=sessions.issue(a);const t=sessions.claim(code);sessions.revoke(a.jid);assert.equal(sessions.get(t),null);
+const state={players:{a:{},b:{}},secret:'never returned'};const go=(id,arg,web=false)=>nexusFeature({state,id,name:'sala9',arg,now,web});
+const created=await go('a','novo velha 0',true);assert.equal(typeof created.text,'string');assert.equal(created.changed,true);
+const room=webView9(state,'a',now).rooms[0].key;
+assert.equal((await go('b','entrar '+room)).changed,true);
+assert.equal((await go('a',webCommand9({action:'move',room,move:1,version:0}),true)).changed,true);
+let v=webView9(state,'b',now);assert.equal(v.rooms[0].board[0],1);assert.equal(v.rooms[0].side,2);assert.equal(v.rooms[0].version,1);assert.equal(v.rooms[0].turn,2);assert.equal(webView9(state,'spectator',now).rooms[0].side,0);assert.equal(v.rooms[0].ids,undefined);assert.equal(v.secret,undefined);assert.equal(webCommand9({action:'move',room,move:10,version:1}),null);
+assert.equal(parseExtra(':web9',true).name,'web9');assert.ok(gameCommands.has('web9'));
+const origin='https://iris.test',sent=[],supervisor={managerPro:async x=>{sent.push(x);if(x.action==='claim'){const token=sessions.claim(x.code);return token?{status:200,value:{token}}:{status:401,value:{error:'invalid'}};}if(x.action==='logout'){sessions.logout(x.token);return {status:200,value:{ok:true}};}if(!sessions.get(x.token))return {status:401,value:{error:'expired'}};return {status:200,value:v};}};
+const play=makePlay9(supervisor,{siteOrigin:origin,clock:()=>now});
+const server=http.createServer(async(req,res)=>{if(!await play(req,res)){res.writeHead(404);res.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+try{
+ const base='http://127.0.0.1:'+server.address().port;
+ const call=(payload,cookie='',where=origin)=>fetch(base+'/play/api',{method:'POST',headers:{'content-type':'application/json','x-iris-request':'1',origin:where,cookie},body:JSON.stringify(payload)});
+ const page=await fetch(base+'/play');assert.equal(page.status,200);assert.match(await page.text(),/Nexus Web Gaming/);assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+ assert.equal((await fetch(base+'/play/app.js')).status,200);assert.equal((await call({action:'view'})).status,401);
+ code=sessions.issue(b);assert.equal((await call({action:'claim',code},'','https://evil.test')).status,403);
+ const r=await call({action:'claim',code});assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true});const cookie=r.headers.get('set-cookie');assert.match(cookie,/HttpOnly; Secure; SameSite=Strict/);const c=cookie.split(';')[0];assert.equal((await call({action:'claim',code})).status,401);
+ const view=await call({action:'view',_web9:false,token:'fake'},c);assert.equal(view.status,200);assert.equal((await view.json()).rooms[0].version,1);assert.equal(sent.at(-1)._web9,true);assert.notEqual(sent.at(-1).token,'fake');
+ assert.equal((await call({action:'backup'},c)).status,400);assert.equal((await call({action:'logout'},c)).status,200);assert.equal((await call({action:'view'},c)).status,401);
+}finally{await new Promise(r=>server.close(r));}
+const cs={players:{a:{}}},date=Date.parse('2026-11-29T18:50:00Z');
+const event=arg=>communityFeature9({state:cs,id:'a',name:'evento9',arg,admin:true,now:date});
+assert.match((await event('criar teste | hoje 15:49')).text,/já passou/);
+assert.equal((await event('criar teste | hoje 16:30')).changed,true);
+assert.equal((await event('criar outro | amanhã 18:00')).changed,true);
+console.log('Iris: Nexus web sessions, one-time codes, anonymous board views, shared game engine, cookie/CSRF, HTTP assets and relative event dates tests passed');
