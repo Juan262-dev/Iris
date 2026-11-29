@@ -79,5 +79,11 @@ try{
  assert.equal(await e({command:{name:'quiz',arg:'geral'},jid,actor:'other',owner:false,msg:{key:{id:'other1'}}}),'Comando restrito pelo responsável.');
  await run(e,'salvarconfig','','bk1');await run(e,'comandopermissao','quiz todos','cfg2');await run(e,'restaurarconfig','confirmar','bk2');assert.equal(read().config5.commands.quiz,'admin');
  assert.equal(Object.values(read().players)[0].coins,15);
+ await run(e,'tema7','neon','theme-check');
+ const input={command:{name:'uno',arg:'pos 1'},jid,actor,owner:true,msg:{key:{id:'private-theme-check'}},privateReply:true};
+ assert.equal(typeof await e(input),'string');
+ const groupReply=await e({...input,privateReply:false,msg:{key:{id:'group-theme-check'}}});
+ assert.ok(groupReply.image);
+ console.log('Iris: private reply text remains private under custom group theme');
  console.log('Iris: Cloud 5.0 synthetic encrypted storage, simultaneous duplicate messages, restart recovery and command access tests passed');
 }finally{globalThis.fetch=originalFetch;for(const k of ['SUPABASE_URL','SUPABASE_SECRET_KEY','IRIS_SESSION_ENCRYPTION_KEY'])if(env[k]===undefined)delete process.env[k];else process.env[k]=env[k];}
