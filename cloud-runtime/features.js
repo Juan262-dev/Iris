@@ -1,3 +1,4 @@
+import {interNames,interFeature} from './inter9.js';
 import {cardGames9,cardGame9,removeCardGames9} from './cardGames9.js';
 import {games9,game9,removeGames9} from './games9.js';
 import {nexusNames,nexusFeature,nexusTick,removeNexus} from './nexus9.js';
@@ -42,7 +43,7 @@ import {gameCatalogVisual,visualGameResponse} from './gameVisual.js';
 import { context5,serialGroups,commandToken,alreadyApplied,markApplied,prune5 } from './transaction5.js';
 import { settings, seal, unseal, request } from '../lib/Initialize/cloudStorage.js';
 
-const simple = new Set(['menu','ping','status','saldo','diario','ranking','dado','moeda','quiz','resposta','perfil','sair','grupo','abrir','fechar','figurinha','s','slonga','som','chat','ia','piada','curiosidade','ppt','numero','xadrez','meme','texto','missoes','resgatar','boasvindas','velha','forca','loja','comprar','inventario','nivel','conquistas','regras','definirregras','criar','remover','usar','comandos','diagnostico',...groupCommands,...converterNames,...gameNames,...economyNames,...adminNames,...studioNames,...games3,...social3,...media3Names,...originalMedia,...originalGames,...originalAdmin,...profileCommands,...funNames,...funMediaNames,...games4,tournamentCommand,...admin4,...economy4,...media4,...packCommands,...interface4,...games5,...community5,...media5,...studio8Names,'pacotes8',collage5,'menutexto','jogos','world',...infinityCommands,...games7,...controls7,...games8,...controls8,...competitive8,...nexusNames,...games9,...cardGames9,'gruporef8','rummimulti','gamao','imagemeacao']);
+const simple = new Set(['menu','ping','status','saldo','diario','ranking','dado','moeda','quiz','resposta','perfil','sair','grupo','abrir','fechar','figurinha','s','slonga','som','chat','ia','piada','curiosidade','ppt','numero','xadrez','meme','texto','missoes','resgatar','boasvindas','velha','forca','loja','comprar','inventario','nivel','conquistas','regras','definirregras','criar','remover','usar','comandos','diagnostico',...groupCommands,...converterNames,...gameNames,...economyNames,...adminNames,...studioNames,...games3,...social3,...media3Names,...originalMedia,...originalGames,...originalAdmin,...profileCommands,...funNames,...funMediaNames,...games4,tournamentCommand,...admin4,...economy4,...media4,...packCommands,...interface4,...games5,...community5,...media5,...studio8Names,'pacotes8',collage5,'menutexto','jogos','world',...infinityCommands,...games7,...controls7,...games8,...controls8,...competitive8,...nexusNames,...interNames,...games9,...cardGames9,'gruporef8','rummimulti','gamao','imagemeacao']);
 for(const name of retiredGames)simple.delete(name);
 const needsOwner = new Set(['abrir','fechar','criar','remover','definirregras','boasvindas',...groupOwnerCommands,'advertir','advertencias','limparadvertencia','agenda','sugestoes','limparsugestoes','prefixo','backup',...originalAdmin,'backupinfinity']);
 export function parseExtra(text, owner) {
@@ -88,8 +89,8 @@ export function menu(category='') {
     if(key)return 'Categorias: '+Object.keys(sections).join(', ')+'. Use :menu categoria.';
     return header+'\n\n'+Object.values(sections).join('\n\n')+'\n\nAtalho: :menu jogos (ou outra categoria).';
 }
-export function makeFeatures() {
-    const groupSerial=serialGroups();
+export function makeFeatures({authorizedGroups=()=>[]}={}) {
+    const groupSerial=serialGroups(),interSerial=serialGroups();
     const originalModeration=makeOriginalAdmin();
     const extras = makeExtras();
     const chess = makePersistentChess({readGroup,save});
@@ -200,6 +201,22 @@ export function makeFeatures() {
         const player = state.players[id];
         if(cardGames9.includes(name)){if(arg!=='sair'&&!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return null;const r=await cardGame9({state,id,name,arg,route:unoRoute});if(r.changed)await save(s,state);return r.text;}
         if(games9.includes(name)){if(arg!=='sair'&&!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return null;const r=await game9({state,id,name,arg});if(r.changed)await save(s,state);return r.text;}
+        if(interNames.includes(name)){
+            if(!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return null;
+            return interSerial('inter9',async()=>{
+                const ss=settings('iris-nexus-inter-v1'),ref=j=>hash(ss.key,'nexus-inter:'+j);
+                const authorized=new Set(authorizedGroups().map(ref)),group=ref(jid);
+                if(!authorized.has(group))return 'Grupo não autorizado.';
+                const rows=await request(ss,'GET');
+                if(!Array.isArray(rows)||rows.length>1)throw Error('Invalid inter-group state');
+                const data=rows.length?unseal(rows[0].encrypted_payload,ss):{cups:{}};
+                if(!data||!data.cups)throw Error('Invalid inter-group state');
+                const r=await interFeature({data,group,authorized,owner,registered:!!state.players[id],arg,theme:gameTheme8(state)});
+                if(!authorizedGroups().includes(jid))return null;
+                if(r.changed)await request(ss,'POST',{session_id:ss.sessionId,item_type:'auth',item_id:'snapshot',encrypted_payload:seal(data,ss),updated_at:new Date().toISOString()});
+                return r.text;
+            });
+        }
         if(nexusNames.includes(name)){if(!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return null;const r=await nexusFeature({state,id,name,arg,owner});if(r.changed)await save(s,state);return r.text;}
         if(competitive8.includes(name)){const r=await competitiveFeature({state,id,name,arg});return r.text;}
         if(name==='pacotes8'){const role=groupConfig(state).roles?.midia&&groupConfig(state).roles.midia!=='todos'?await adminRole(sock,jid,msg,owner):owner?'responsavel':'membro';if(!/^apagar [1-3]$/.test(arg)&&!await categoryAllowed(state,'midia',role))return 'Recurso limitado pelo responsável.';if(!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return null;const result=await packs8({state,id,arg,loadImage:loadPackImage});if(result.changed)await save(s,state);return result.text;}
