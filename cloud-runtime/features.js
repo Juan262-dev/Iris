@@ -1,3 +1,4 @@
+import {webView9,webCommand9} from './webGaming9.js';
 import {community9Names,communityFeature9,communityTick9,removeCommunity9} from './community9.js';
 import {studio9Names} from './studio9.js';
 import {interNames,interFeature} from './inter9.js';
@@ -45,7 +46,7 @@ import {gameCatalogVisual,visualGameResponse} from './gameVisual.js';
 import { context5,serialGroups,commandToken,alreadyApplied,markApplied,prune5 } from './transaction5.js';
 import { settings, seal, unseal, request } from '../lib/Initialize/cloudStorage.js';
 
-const simple = new Set(['menu','ping','status','saldo','diario','ranking','dado','moeda','quiz','resposta','perfil','sair','grupo','abrir','fechar','figurinha','s','slonga','som','chat','ia','piada','curiosidade','ppt','numero','xadrez','meme','texto','missoes','resgatar','boasvindas','velha','forca','loja','comprar','inventario','nivel','conquistas','regras','definirregras','criar','remover','usar','comandos','diagnostico',...groupCommands,...converterNames,...gameNames,...economyNames,...adminNames,...studioNames,...games3,...social3,...media3Names,...originalMedia,...originalGames,...originalAdmin,...profileCommands,...funNames,...funMediaNames,...games4,tournamentCommand,...admin4,...economy4,...media4,...packCommands,...interface4,...games5,...community5,...community9Names,...media5,...studio8Names,...studio9Names,'pacotes8',collage5,'menutexto','jogos','world',...infinityCommands,...games7,...controls7,...games8,...controls8,...competitive8,...nexusNames,...interNames,...games9,...cardGames9,'gruporef8','rummimulti','gamao','imagemeacao']);
+const simple = new Set(['menu','ping','status','saldo','diario','ranking','dado','moeda','quiz','resposta','perfil','sair','grupo','abrir','fechar','figurinha','s','slonga','som','chat','ia','piada','curiosidade','ppt','numero','xadrez','meme','texto','missoes','resgatar','boasvindas','velha','forca','loja','comprar','inventario','nivel','conquistas','regras','definirregras','criar','remover','usar','comandos','diagnostico',...groupCommands,...converterNames,...gameNames,...economyNames,...adminNames,...studioNames,...games3,...social3,...media3Names,...originalMedia,...originalGames,...originalAdmin,...profileCommands,...funNames,...funMediaNames,...games4,tournamentCommand,...admin4,...economy4,...media4,...packCommands,...interface4,...games5,...community5,...community9Names,...media5,...studio8Names,...studio9Names,'pacotes8',collage5,'menutexto','jogos','world',...infinityCommands,...games7,...controls7,...games8,...controls8,...competitive8,...nexusNames,'web9',...interNames,...games9,...cardGames9,'gruporef8','rummimulti','gamao','imagemeacao']);
 for(const name of retiredGames)simple.delete(name);
 const needsOwner = new Set(['abrir','fechar','criar','remover','definirregras','boasvindas',...groupOwnerCommands,'advertir','advertencias','limparadvertencia','agenda','sugestoes','limparsugestoes','prefixo','backup',...originalAdmin,'backupinfinity']);
 export function parseExtra(text, owner) {
@@ -419,6 +420,23 @@ export function makeFeatures({authorizedGroups=()=>[]}={}) {
     wrapped.chessMove=input=>execute({...input,shorthand:true},'xadrez',()=>handle.chessMove(input));
     wrapped.activity=input=>execute({...input,shorthand:true},input.command.name,()=>handle.activity(input));
     wrapped.managerPro=({jid,input,authorized=()=>false})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);if(!authorized())return {status:403,value:{error:'Grupo não autorizado.'}};const result=proGroup(state,input);if(result.changed)await save(s,state);return {status:result.status,value:result.value};});
+    wrapped.webGaming=({jid,actor,sock,msg,owner,input,authorized})=>groupSerial(jid,async()=>{
+        const {s,state}=await readGroupRaw(jid);
+        if(!authorized())return {status:403,value:{error:'Grupo não autorizado.'}};
+        const id=hash(s.key,jid+':'+actor),role=await adminRole(sock,jid,msg,owner);
+        if(!state.players[id])return {status:403,value:{error:'Registre seu perfil com :perfil.'}};
+        if(!await categoryAllowed(state,'jogos',role)||!['sala9','web9'].every(k=>!state.config5?.commands?.[k]||commandPermitted(state,k,role)))return {status:403,value:{error:'Jogos limitados pelo responsável.'}};
+        const now=Date.now(),changed=nexusTick(state,now);
+        if(input.action==='view'){if(changed)await save(s,state);return {status:200,value:webView9(state,id,now)};}
+        const arg=webCommand9(input);
+        if(!arg)return {status:400,value:{error:'Ação inválida.'}};
+        if(!strictGate(jid,id,groupConfig(state).spam==='rigoroso'))return {status:429,value:{error:'Aguarde antes da próxima jogada.'}};
+        if(input.action==='move'&&state.nexus9?.rooms[input.room]?.moves.length!==input.version){if(changed)await save(s,state);return {status:409,value:{error:'Tabuleiro mudou. Atualize.'}};}
+        const r=await nexusFeature({state,id,name:'sala9',arg,owner,now,web:true});
+        if(!authorized())return {status:403,value:{error:'Grupo não autorizado.'}};
+        if(r.changed||changed)await save(s,state);
+        return {status:r.changed?200:400,value:{...webView9(state,id,now),notice:typeof r.text==='string'?r.text:'Mesa atualizada.',...(!r.changed?{error:r.text}:{})}};
+    });
     wrapped.world=async()=>null; // RPG retired; retain legacy data without serving it.
     wrapped.stopTick=({jid,now})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);const before=competitiveSnapshot(state,'stop');const result=stopTick(state,now);if(result.changed){competitiveApply(state,'stop',before,now);await save(s,state);}return result.text;});
     wrapped.game7Tick=({jid,now})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);const snapshots=Object.fromEntries(['conecta4','reversi','pontinhos'].map(k=>[k,competitiveSnapshot(state,k)]));const result=await game7Tick(state,now);const backed=proDaily(state,now);if(result.changed||backed){for(const [k,b] of Object.entries(snapshots))competitiveApply(state,k,b,now);await save(s,state);}return result.notices;});
