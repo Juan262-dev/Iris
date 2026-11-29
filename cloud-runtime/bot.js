@@ -184,6 +184,8 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
         if(closed||!response||!chats.has(jid))return;
         if(response.unoDelivery){
             const payload=response.unoDelivery;
+            const privateName=payload.game||game;
+            if(privateGames8.has(privateName))for(const to of new Set((payload.private||[]).map(item=>unoRoute(item.to)).filter(Boolean)))privateQuotes.revoke(jid,privateName,to);
             const allowed=new Set();
             try{
                 const meta=await sock.groupMetadata(jid);
@@ -191,7 +193,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
                     for(const v of [p.id,p.lid,p.phoneNumber]){const route=unoRoute(v);if(route)allowed.add(route);}
                 }
             }catch{console.error('Iris: UNO group membership verification failed');}
-            const failed=await dispatchUno({payload,allowed,active:()=>!closed&&chats.has(jid),send:async(to,content)=>{const sent=await sock.sendMessage(to,content);const name=payload.game||game;const self=ownStopRoutes().includes(unoRoute(to));if(privateGames8.has(name)&&content.image){privateQuotes.bind({jid,recipient:to,messageId:sent?.key?.id,name,actor:self?getActor({key:{fromMe:true}}):unoRoute(to),owner:self});}return sent;}});
+            const failed=await dispatchUno({payload,allowed,active:()=>!closed&&chats.has(jid),send:async(to,content)=>{const sent=await sock.sendMessage(to,content);const name=payload.game||game;const self=ownStopRoutes().includes(unoRoute(to));if(privateGames8.has(name)&&content.image){privateQuotes.bind({jid,recipient:to,messageId:sent?.key?.id,name,actor:self?getActor({key:{fromMe:true}}):unoRoute(to),owner:self,append:true});}return sent;}});
             if(closed||!chats.has(jid))return;
             const publicPart=payload.public;
             if(publicPart){const sent=await sock.sendMessage(jid,typeof publicPart==='string'?{text:publicPart}:publicPart,{quoted:msg});if(publicPart.image&&game)gameQuotes.bind(jid,sent?.key?.id,game,actor);}
@@ -203,7 +205,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
             catch{if(!closed&&chats.has(jid))await sock.sendMessage(jid,{text:'🌸 Não foi possível confirmar o envio com som. Use :s.'},{quoted:msg});}
         }else {const sent=await sock.sendMessage(jid,typeof response==='string'?{text:response}:response,{quoted:msg});if(response.image&&game)gameQuotes.bind(jid,sent?.key?.id,game,actor);}
     }
-    const runFeature=(extra,jid,actor,msg,owner)=>features({command:extra,jid,actor,sock,msg,owner,rawName:msg.pushName||(owner?sock.user?.name:null),loadProfileAsset:kind=>ownProfileImage(msg,baileys,kind),funMedia:(m,name,arg)=>runFunMedia(m,baileys,name,arg),newMedia:(m,name,arg)=>mediaFeature4(m,baileys,name,arg),professionalMedia:(m,name,arg)=>studio8Names.includes(name)?studioFeature8(m,baileys,name,arg):mediaFeature5(m,baileys,name,arg),loadPackImage:()=>directFunImage(msg,baileys),sticker:(m,name,arg)=>stickerCommand(m,baileys,name,arg),textSticker:makeTextSticker,meme:(m,arg)=>makeMeme(m,arg,baileys),convert:(m,name)=>convertMedia(m,baileys,name),studio:(m,name,arg)=>studioCommand(m,baileys,name,arg),advancedMedia:(m,name,arg)=>media3(m,baileys,name,arg),original:async(m,name,arg)=>{try{return name==='tts'?await tts(arg):name==='renomear'?await studioCommand(m,baileys,name,arg):await searchOriginal(name,arg);}catch{return '🌸 Não foi possível concluir. Use um tema disponível ou texto de até 200 caracteres.';}},unoRoute:((['uno','domino','unobot','naval','rummimulti'].includes(extra.name)&&extra.arg.toLowerCase()==='pv')||(extra.name==='unobot'&&extra.arg==='novo')||(extra.name==='revanche'&&extra.arg==='unobot'))?unoRoute(owner?sock.user?.id:msg.key?.participant):null});
+    const runFeature=(extra,jid,actor,msg,owner,privateReply=false)=>features({command:extra,jid,actor,sock,msg,owner,privateReply,rawName:msg.pushName||(owner?sock.user?.name:null),loadProfileAsset:kind=>ownProfileImage(msg,baileys,kind),funMedia:(m,name,arg)=>runFunMedia(m,baileys,name,arg),newMedia:(m,name,arg)=>mediaFeature4(m,baileys,name,arg),professionalMedia:(m,name,arg)=>studio8Names.includes(name)?studioFeature8(m,baileys,name,arg):mediaFeature5(m,baileys,name,arg),loadPackImage:()=>directFunImage(msg,baileys),sticker:(m,name,arg)=>stickerCommand(m,baileys,name,arg),textSticker:makeTextSticker,meme:(m,arg)=>makeMeme(m,arg,baileys),convert:(m,name)=>convertMedia(m,baileys,name),studio:(m,name,arg)=>studioCommand(m,baileys,name,arg),advancedMedia:(m,name,arg)=>media3(m,baileys,name,arg),original:async(m,name,arg)=>{try{return name==='tts'?await tts(arg):name==='renomear'?await studioCommand(m,baileys,name,arg):await searchOriginal(name,arg);}catch{return '🌸 Não foi possível concluir. Use um tema disponível ou texto de até 200 caracteres.';}},unoRoute:((['uno','domino','unobot','naval','rummimulti'].includes(extra.name)&&extra.arg.toLowerCase()==='pv')||(extra.name==='unobot'&&extra.arg==='novo')||(extra.name==='revanche'&&extra.arg==='unobot'))?unoRoute(owner?sock.user?.id:msg.key?.participant):null});
     const fresh=msg=>{
         const ts=Number(msg.messageTimestamp||0);
         return Number.isFinite(ts)&&Math.abs(Date.now()/1000-ts)<=120;
@@ -266,9 +268,10 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
                             if(!chats.has(pv.jid)||pv.owner!==(msg.key?.fromMe===true)|| (pv.owner?!ownStopRoutes().includes(pv.recipient):await worldRecipient({jid:pv.jid,route:pv.recipient})!==pv.recipient)){privateQuotes.consume(pv);continue;}
                             // Preserve the original group actor, but do not forward private message content or quote to the group.
                             const source={key:{remoteJid:pv.jid,id:msg.key.id,participant:pv.owner?sock.user?.id:pv.actor,fromMe:pv.owner}};
-                            const result=await runFeature({name:pv.name,arg:pv.arg},pv.jid,pv.actor,source,pv.owner);
+                            const result=await runFeature({name:pv.name,arg:pv.arg},pv.jid,pv.actor,source,pv.owner,true);
                             if(typeof result==='string'){await sock.sendMessage(jid,{text:result},{quoted:msg});}
                             else if(result?.unoDelivery||result?.image){privateQuotes.consume(pv);await deliver(pv.jid,result,undefined,pv.name,pv.actor);}
+                            incrementRuntime('processed');
                         }catch{await sock.sendMessage(jid,{text:'Não consegui concluir a jogada. Peça uma nova mão no grupo.'}).catch(()=>{});}
                         continue;
                     }
@@ -324,7 +327,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
                     if(!accepted)response='🌸 Fila de mídia ocupada. Tente novamente em instantes.';
                     else continue;
                 } else if (extra) {
-                    try { if(privateGames8.has(extra.name)&&/^(novo|desafio|iniciar|sair)(?: |$)/.test(extra.arg))privateQuotes.revoke(jid,extra.name);response = await runFeature(extra,jid,actor,msg,owner); }
+                    try { if(privateGames8.has(extra.name)&&/^(novo|desafio|iniciar|sair)(?: |$)/.test(extra.arg))privateQuotes.revoke(jid,extra.name);if(extra.name==='torneiouno'&&/^(iniciar|cancelar)(?: |$)/.test(extra.arg))privateQuotes.revoke(jid,'uno');response = await runFeature(extra,jid,actor,msg,owner); }
                     catch { response = '🌸 Não foi possível executar este comando. Tente novamente.'; incrementRuntime('errors');console.error('Iris: individual command failed'); }
                 }
                 if(!closed&&response){
