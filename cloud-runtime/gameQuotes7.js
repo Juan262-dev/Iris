@@ -17,9 +17,10 @@ const patterns={
 const shared=new Set(['gamao','imagemeacao','rummimulti','escape','casos','conecta4','reversi','pontinhos','investigacao','domino','naval','velhadupla','ludo','memoria','quiz','quizmulti','batalhaconhecimento','bingoeducativo','detetive','imobiliario','trilha','expedicao','reliquia','damas','xadrez']);
 export function makeGameQuotes({clock=Date.now,limit=360,ttl=300000}={}){
  const map=new Map(),latest=new Map();
- function prune(){for(const [key,r] of map)if(r.expires<=clock()){map.delete(key);if(latest.get(r.scope)===key)latest.delete(r.scope);}while(map.size>=limit){const key=map.keys().next().value,r=map.get(key);map.delete(key);if(latest.get(r.scope)===key)latest.delete(r.scope);}}
+ function prune(){for(const [key,r] of map)if(r.expires<=clock()){map.delete(key);if(latest.get(r.scope)===key)latest.delete(r.scope);}}
+ function makeRoom(){while(map.size>=limit){const key=map.keys().next().value,r=map.get(key);map.delete(key);if(latest.get(r.scope)===key)latest.delete(r.scope);}}
  return {
- bind(jid,id,name,actor){if(!jid?.endsWith('@g.us')||typeof id!=='string'||!id||id.length>200||!Object.hasOwn(patterns,name)||!actor)return false;prune();const scope=jid+'|'+name+'|'+(shared.has(name)?'group':actor),key=jid+'|'+id,old=latest.get(scope);if(old)map.delete(old);map.set(key,{jid,name,actor,scope,expires:clock()+ttl});latest.set(scope,key);return true;},
+ bind(jid,id,name,actor){if(!jid?.endsWith('@g.us')||typeof id!=='string'||!id||id.length>200||!Object.hasOwn(patterns,name)||!actor)return false;prune();const scope=jid+'|'+name+'|'+(shared.has(name)?'group':actor),key=jid+'|'+id,old=latest.get(scope);if(old)map.delete(old);makeRoom();map.set(key,{jid,name,actor,scope,expires:clock()+ttl});latest.set(scope,key);return true;},
  resolve(jid,message,actor){if(!jid?.endsWith('@g.us')||!actor)return null;prune();const v=message?.extendedTextMessage,id=v?.contextInfo?.stanzaId;if(typeof id!=='string'||typeof v?.text!=='string'||v.text.length>500)return null;const record=map.get(jid+'|'+id);if(!record||(!shared.has(record.name)&&record.actor!==actor))return null;const arg=v.text.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/\s+/g,' ');if(arg.length>(record.name==='rummimulti'?500:80)||!patterns[record.name].test(arg))return null;return {name:record.name==='quiz'?'resposta':record.name,arg};},
  revoke(jid){for(const [key,r] of map)if(r.jid===jid){map.delete(key);latest.delete(r.scope);}}
  };
