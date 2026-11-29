@@ -1,4 +1,4 @@
-import {proGroup,proDaily,proMenu} from './managerPro8.js';
+import {proGroup,proDaily,proMenu,groupRef8} from './managerPro8.js';
 import {withGameTheme8,gameTheme8} from './gameTheme8.js';
 import {competitive8,competitiveSnapshot,competitiveApply,competitiveFeature,removeCompetitive8} from './competitive8.js';
 import {studio8Names,packs8} from './studio8.js';
@@ -39,7 +39,7 @@ import {gameCatalogVisual,visualGameResponse} from './gameVisual.js';
 import { context5,serialGroups,commandToken,alreadyApplied,markApplied,prune5 } from './transaction5.js';
 import { settings, seal, unseal, request } from '../lib/Initialize/cloudStorage.js';
 
-const simple = new Set(['menu','ping','status','saldo','diario','ranking','dado','moeda','quiz','resposta','perfil','sair','grupo','abrir','fechar','figurinha','s','slonga','som','chat','ia','piada','curiosidade','ppt','numero','xadrez','meme','texto','missoes','resgatar','boasvindas','velha','forca','loja','comprar','inventario','nivel','conquistas','regras','definirregras','criar','remover','usar','comandos','diagnostico',...groupCommands,...converterNames,...gameNames,...economyNames,...adminNames,...studioNames,...games3,...social3,...media3Names,...originalMedia,...originalGames,...originalAdmin,...profileCommands,...funNames,...funMediaNames,...games4,tournamentCommand,...admin4,...economy4,...media4,...packCommands,...interface4,...games5,...community5,...media5,...studio8Names,'pacotes8',collage5,'menutexto','jogos','world',...infinityCommands,...games7,...controls7,...games8,...controls8,...competitive8,'rummimulti','gamao','imagemeacao']);
+const simple = new Set(['menu','ping','status','saldo','diario','ranking','dado','moeda','quiz','resposta','perfil','sair','grupo','abrir','fechar','figurinha','s','slonga','som','chat','ia','piada','curiosidade','ppt','numero','xadrez','meme','texto','missoes','resgatar','boasvindas','velha','forca','loja','comprar','inventario','nivel','conquistas','regras','definirregras','criar','remover','usar','comandos','diagnostico',...groupCommands,...converterNames,...gameNames,...economyNames,...adminNames,...studioNames,...games3,...social3,...media3Names,...originalMedia,...originalGames,...originalAdmin,...profileCommands,...funNames,...funMediaNames,...games4,tournamentCommand,...admin4,...economy4,...media4,...packCommands,...interface4,...games5,...community5,...media5,...studio8Names,'pacotes8',collage5,'menutexto','jogos','world',...infinityCommands,...games7,...controls7,...games8,...controls8,...competitive8,'gruporef8','rummimulti','gamao','imagemeacao']);
 for(const name of retiredGames)simple.delete(name);
 const needsOwner = new Set(['abrir','fechar','criar','remover','definirregras','boasvindas',...groupOwnerCommands,'advertir','advertencias','limparadvertencia','agenda','sugestoes','limparsugestoes','prefixo','backup',...originalAdmin,'backupinfinity']);
 export function parseExtra(text, owner) {
@@ -126,6 +126,7 @@ export function makeFeatures() {
             if(['fun','brincadeiras'].includes(arg.toLowerCase()))return await funMenu();
             return premiumMenu(arg,theme,arg?menu(arg):'🌸 Íris Cloud 6.0 • :infinity | :menu jogos | midia | economia | diversao | admin | geral. :menutexto para lista completa.');
         }
+        if(name==='gruporef8')return owner?'Referência temporária no Manager: Grupo '+groupRef8(jid).slice(0,6):null;
         if(name==='versao')return '🌸 Íris Cloud 8.0 Evolution — :evolution | :jogos | :temporada8 | :colecao8';
         if (name === 'ping') return '🌸 Íris — online!';
         if (name === 'status') return '🌸 Íris conectada. Grupo autorizado. Comandos e respostas de jogos ativos.';
