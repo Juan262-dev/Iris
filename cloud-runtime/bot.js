@@ -116,6 +116,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
                     if(result.action&&!closed&&chats.has(jid))await sock.groupSettingUpdate(jid,result.action);
                     if(result.stop&&!closed&&chats.has(jid))await sock.sendMessage(jid,await gameNotice('STOP',result.stop).catch(()=>({text:result.stop})));
                     for(const notice of result.notices){if(!closed&&chats.has(jid))await sock.sendMessage(jid,notice.content);}
+                    for(const text of result.eventNotices||[]){if(!closed&&chats.has(jid))await sock.sendMessage(jid,{text}).catch(()=>console.error('Iris: event reminder delivery failed'));}
                 }catch{console.error('Iris: scheduled group update failed');}
             }
         })().catch(()=>console.error('Iris: schedule tick failed')).finally(()=>{scheduleWork=null;});
