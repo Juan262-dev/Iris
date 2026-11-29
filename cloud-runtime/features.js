@@ -423,7 +423,7 @@ export function makeFeatures({authorizedGroups=()=>[]}={}) {
     wrapped.webGaming=({jid,actor,sock,msg,owner,input,authorized})=>groupSerial(jid,async()=>{
         const {s,state}=await readGroupRaw(jid);
         if(!authorized())return {status:403,value:{error:'Grupo não autorizado.'}};
-        const id=hash(s.key,jid+':'+actor),role=await adminRole(sock,jid,msg,owner);
+        const id=hash(s.key,jid+':'+actor),needsRole=state.config5?.commands?.sala9||state.config5?.commands?.web9||groupConfig(state).roles?.jogos&&groupConfig(state).roles.jogos!=='todos',role=owner?'responsavel':needsRole?await adminRole(sock,jid,msg,owner):'membro';
         if(!state.players[id])return {status:403,value:{error:'Registre seu perfil com :perfil.'}};
         if(!await categoryAllowed(state,'jogos',role)||!['sala9','web9'].every(k=>!state.config5?.commands?.[k]||commandPermitted(state,k,role)))return {status:403,value:{error:'Jogos limitados pelo responsável.'}};
         const now=Date.now(),changed=nexusTick(state,now);
