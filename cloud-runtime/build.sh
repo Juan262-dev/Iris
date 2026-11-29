@@ -127,6 +127,8 @@ node --check cloud-runtime/progressBackup9.js
 node cloud-runtime/nexusCompletion9.test.js
 node --check cloud-runtime/quiz10.js
 node cloud-runtime/quantum10.test.js
+node --check cloud-runtime/championship10.js
+node cloud-runtime/championship10.test.js
 node --check cloud-runtime/inbound7.js
 node cloud-runtime/inbound7.test.js
 cd cloud-runtime
