@@ -1,3 +1,4 @@
+import {progressBackup9,pruneProgressBackup9} from './progressBackup9.js';
 import {legacyWebGames,legacyWebView,legacyWebMove} from './legacyWeb9.js';
 import {managerNexus9} from './managerNexus9.js';
 import {webView9,webCommand9} from './webGaming9.js';
@@ -48,7 +49,7 @@ import {gameCatalogVisual,visualGameResponse} from './gameVisual.js';
 import { context5,serialGroups,commandToken,alreadyApplied,markApplied,prune5 } from './transaction5.js';
 import { settings, seal, unseal, request } from '../lib/Initialize/cloudStorage.js';
 
-const simple = new Set(['menu','ping','status','saldo','diario','ranking','dado','moeda','quiz','resposta','perfil','sair','grupo','abrir','fechar','figurinha','s','slonga','som','chat','ia','piada','curiosidade','ppt','numero','xadrez','meme','texto','missoes','resgatar','boasvindas','velha','forca','loja','comprar','inventario','nivel','conquistas','regras','definirregras','criar','remover','usar','comandos','diagnostico',...groupCommands,...converterNames,...gameNames,...economyNames,...adminNames,...studioNames,...games3,...social3,...media3Names,...originalMedia,...originalGames,...originalAdmin,...profileCommands,...funNames,...funMediaNames,...games4,tournamentCommand,...admin4,...economy4,...media4,...packCommands,...interface4,...games5,...community5,...community9Names,...media5,...studio8Names,...studio9Names,'pacotes8',collage5,'menutexto','jogos','world',...infinityCommands,...games7,...controls7,...games8,...controls8,...competitive8,...nexusNames,'web9',...interNames,...games9,...cardGames9,'gruporef8','rummimulti','gamao','imagemeacao']);
+const simple = new Set(['menu','ping','status','saldo','diario','ranking','dado','moeda','quiz','resposta','perfil','sair','grupo','abrir','fechar','figurinha','s','slonga','som','chat','ia','piada','curiosidade','ppt','numero','xadrez','meme','texto','missoes','resgatar','boasvindas','velha','forca','loja','comprar','inventario','nivel','conquistas','regras','definirregras','criar','remover','usar','comandos','diagnostico',...groupCommands,...converterNames,...gameNames,...economyNames,...adminNames,...studioNames,...games3,...social3,...media3Names,...originalMedia,...originalGames,...originalAdmin,...profileCommands,...funNames,...funMediaNames,...games4,tournamentCommand,...admin4,...economy4,...media4,...packCommands,...interface4,...games5,...community5,...community9Names,'backupjogos9',...media5,...studio8Names,...studio9Names,'pacotes8',collage5,'menutexto','jogos','world',...infinityCommands,...games7,...controls7,...games8,...controls8,...competitive8,...nexusNames,'web9',...interNames,...games9,...cardGames9,'gruporef8','rummimulti','gamao','imagemeacao']);
 for(const name of retiredGames)simple.delete(name);
 const needsOwner = new Set(['abrir','fechar','criar','remover','definirregras','boasvindas',...groupOwnerCommands,'advertir','advertencias','limparadvertencia','agenda','sugestoes','limparsugestoes','prefixo','backup',...originalAdmin,'backupinfinity']);
 export function parseExtra(text, owner) {
@@ -204,6 +205,7 @@ export function makeFeatures({authorizedGroups=()=>[]}={}) {
         const {s,state} = await readGroup(jid);
         const id = hash(s.key, jid + ':' + actor);
         const player = state.players[id];
+        if(name==='backupjogos9'){const r=progressBackup9(state,id,arg.trim().toLowerCase());if(r.changed)await save(s,state);return r.text;}
         if(community9Names.includes(name)){
             const category=['feira9','galeria9'].includes(name)?'economia':name==='aniversario9'?'fun':'fun';
             const leaving=/^(off|retirar|sair [a-f0-9]{8}|cancelar [a-f0-9]{8})$/i.test(arg.trim());
@@ -459,7 +461,7 @@ export function makeFeatures({authorizedGroups=()=>[]}={}) {
         if(stop.changed)competitiveApply(state,'stop',before,now);
         const snapshots=Object.fromEntries(['conecta4','reversi','pontinhos'].map(k=>[k,competitiveSnapshot(state,k)]));
         const games=await game7Tick(state,now);if(games.changed)for(const [k,b] of Object.entries(snapshots))competitiveApply(state,k,b,now);
-        const backed=proDaily(state,now),nexusChanged=nexusTick(state,now),communityChanged=communityTick9(state,now),eventNotices=eventReminders9(state,now);if(stop.changed||games.changed||backed||nexusChanged||communityChanged||eventNotices.length)await save(s,state);
+        const backed=proDaily(state,now),nexusChanged=nexusTick(state,now),communityChanged=communityTick9(state,now),eventNotices=eventReminders9(state,now),backupPruned=pruneProgressBackup9(state,now);if(stop.changed||games.changed||backed||nexusChanged||communityChanged||eventNotices.length||backupPruned)await save(s,state);
         return {action,stop:stop.text,notices:games.notices,eventNotices};
     });
     wrapped.schedule=handle.schedule;wrapped.welcome=handle.welcome;
