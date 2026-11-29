@@ -231,7 +231,9 @@ export async function game7Visual(view,theme='iris'){
  for(let i=0;i<g.values.length;i++){const x=ox+i%g.cols*s,Y=y+Math.floor(i/g.cols)*s,v=g.values[i],marked=g.marks?.includes(i);
  b+=rect(x+3,Y+3,s-6,s-6,cell,8,marked?accent:'none',marked?3:1);
  if(g.coords&&i%g.cols===0)b+=txt(ox-12,Y+s/2+6,Math.floor(i/g.cols)+1,17,accent,'end',700);
- if(g.kind==='discs'&&v)b+=circle(x+s/2,Y+s/2,s*.34,disc[Number(v)-1],'#f0e4ff',2);
+ if(g.kind==='pixels'&&Number(v)>0)b+=rect(x+3,Y+3,s-6,s-6,sym[Number(v)-1],2);
+ else if(g.kind==='pixels'){}
+ else if(g.kind==='discs'&&v)b+=circle(x+s/2,Y+s/2,s*.34,disc[Number(v)-1],'#f0e4ff',2);
  else if(g.kind==='symbols'&&v){const c=sym[Number(v)-1];const k=Number(v);if(k%3===0)b+=rect(x+s*.25,Y+s*.25,s*.5,s*.5,c,5);else if(k%3===1)b+=circle(x+s/2,Y+s/2,s*.25,c);else b+='<path d="M'+(x+s/2)+' '+(Y+s*.22)+'l'+s*.29+' '+s*.53+'h-'+s*.58+'Z" fill="'+c+'"/>';}
  else if(v)b+=txt(x+s/2,Y+s*.65,v,Math.min(36,s*.5),'#fff','middle',700);else if(marked)b+=circle(x+s/2,Y+s/2,5,accent);
  }
