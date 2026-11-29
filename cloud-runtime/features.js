@@ -1,7 +1,7 @@
 import {legacyWebGames,legacyWebView,legacyWebMove} from './legacyWeb9.js';
 import {managerNexus9} from './managerNexus9.js';
 import {webView9,webCommand9} from './webGaming9.js';
-import {community9Names,communityFeature9,communityTick9,removeCommunity9} from './community9.js';
+import {community9Names,communityFeature9,communityTick9,eventReminders9,removeCommunity9} from './community9.js';
 import {studio9Names} from './studio9.js';
 import {interNames,interFeature} from './inter9.js';
 import {cardGames9,cardGame9,removeCardGames9} from './cardGames9.js';
@@ -459,8 +459,8 @@ export function makeFeatures({authorizedGroups=()=>[]}={}) {
         if(stop.changed)competitiveApply(state,'stop',before,now);
         const snapshots=Object.fromEntries(['conecta4','reversi','pontinhos'].map(k=>[k,competitiveSnapshot(state,k)]));
         const games=await game7Tick(state,now);if(games.changed)for(const [k,b] of Object.entries(snapshots))competitiveApply(state,k,b,now);
-        const backed=proDaily(state,now),nexusChanged=nexusTick(state,now),communityChanged=communityTick9(state,now);if(stop.changed||games.changed||backed||nexusChanged||communityChanged)await save(s,state);
-        return {action,stop:stop.text,notices:games.notices};
+        const backed=proDaily(state,now),nexusChanged=nexusTick(state,now),communityChanged=communityTick9(state,now),eventNotices=eventReminders9(state,now);if(stop.changed||games.changed||backed||nexusChanged||communityChanged||eventNotices.length)await save(s,state);
+        return {action,stop:stop.text,notices:games.notices,eventNotices};
     });
     wrapped.schedule=handle.schedule;wrapped.welcome=handle.welcome;
     return wrapped;
