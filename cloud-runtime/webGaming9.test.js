@@ -27,7 +27,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try{
  const base='http://127.0.0.1:'+server.address().port;
  const call=(payload,cookie='',where=origin)=>fetch(base+'/play/api',{method:'POST',headers:{'content-type':'application/json','x-iris-request':'1',origin:where,cookie},body:JSON.stringify(payload)});
- const page=await fetch(base+'/play');assert.equal(page.status,200);assert.match(await page.text(),/Nexus Web Gaming/);assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+ const page=await fetch(base+'/play');assert.equal(page.status,200);assert.match(await page.text(),/Quantum Web Gaming/);assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);
  assert.equal((await fetch(base+'/play/app.js')).status,200);assert.equal((await call({action:'view'})).status,401);
  code=sessions.issue(b);assert.equal((await call({action:'claim',code},'','https://evil.test')).status,403);
  const r=await call({action:'claim',code});assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true});const cookie=r.headers.get('set-cookie');assert.match(cookie,/HttpOnly; Secure; SameSite=Strict/);const c=cookie.split(';')[0];assert.equal((await call({action:'claim',code})).status,401);
