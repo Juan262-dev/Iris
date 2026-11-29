@@ -1,3 +1,4 @@
+import {publicCup10} from './championship10.js';
 import {randomBytes,createHash} from 'node:crypto';
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const valid=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-f0-9]+$/.test(s);
@@ -16,7 +17,7 @@ export function webView9(state,id,now=Date.now()){
  const d=state.nexus9,rooms=Object.values(d?.rooms||{}).filter(r=>r.expires>now).slice(0,48).map(r=>({key:r.key,game:r.k,board:r.b.slice(),side:r.coop?(r.coop.includes(id)?1:0):r.ids.indexOf(id)+1,turn:r.turn+1,canPlay:!!(r.started&&!r.done&&(r.coop?r.turn===0&&r.coop[r.coopTurn]===id:r.ids[r.turn]===id)),coop:!!r.coop,host:r.coop?.[0]===id,coopTurn:r.coop?(r.coopTurn||0)+1:null,level:r.level||5,started:r.started,done:r.done,result:r.result||'',seconds:r.seconds,deadline:r.deadline,version:r.moves.length,count:r.coop?r.coop.length:r.ids.length,ranked:r.ranked===true,bot:!!r.coop||r.ids.includes('iris-nexus')}));
  const replays=(d?.replays||[]).slice(-40).reverse().map(r=>({key:r.key,game:r.k,result:r.result||'',moves:r.moves.map(m=>({m:m.m,side:m.side}))}));
  const badges=Object.keys(state.players?.[id]?.quantumBadges||{}).filter(k=>['expert','cooperative'].includes(k)&&state.players[id].quantumBadges[k]===true);
- return {rooms,replays,badges,theme:state.game7?.theme||'iris',now};
+ return {rooms,replays,badges,championship:publicCup10(d?.cup),theme:state.game7?.theme||'iris',now};
 }
 export function webCommand9(input){
  if(input?.action==='create'&&['velha','conecta4'].includes(input.game)&&[0,30,60,90,120,180].includes(input.seconds)&&typeof input.bot==='boolean'&&(input.coop===undefined||typeof input.coop==='boolean')&&(input.level===undefined||[1,2,3,4,5].includes(input.level))){const mode=input.coop?'coop':input.bot?'bot':'novo';return mode+' '+input.game+' '+input.seconds+(mode!=='novo'?' nivel '+(input.level||5):'');}
