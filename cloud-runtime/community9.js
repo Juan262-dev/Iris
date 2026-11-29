@@ -37,7 +37,7 @@ export async function communityFeature9({state,id,name,arg='',admin=false,now=Da
  if(name==='comunidade9')return reply('NEXUS COMMUNITY\n:evento9 • :calendario9 • :clube9\n:voto9 • :meta9 • :aniversario9\n:galeria9 • :feira9\nParticipação voluntária; sem dinheiro real. Use cada comando sem argumento para ajuda.');
  if(name==='calendario9'||name==='evento9'){
   const events=Object.entries(d.events).sort((a,b)=>a[1].at-b[1].at).filter(([,e])=>e.at>=now);
-  if(name==='calendario9'||!raw||lower==='lista')return visual('CALENDÁRIO NEXUS',events.slice(0,8).flatMap(([k,e])=>[e.title+' • '+k,fmt(e.at)+' • '+e.ids.length+' inscritos']).concat(events.length>8?'Mais eventos: :evento9 lista':'',':evento9 criar Título | AAAA-MM-DD HH:MM',':evento9 entrar CÓDIGO | sair CÓDIGO'));
+  if(name==='calendario9'||!raw||lower==='lista')return visual('CALENDÁRIO NEXUS',events.slice(0,12).flatMap(([k,e])=>[e.title+' • '+k,fmt(e.at)+' • '+e.ids.length+' inscritos']).concat(':evento9 criar Título | AAAA-MM-DD HH:MM',':evento9 entrar CÓDIGO | sair CÓDIGO'));
   if(lower.startsWith('criar ')){
    if(!admin)return reply('Somente administradores podem criar eventos.');const t=clean(parts[0].slice(6),48),at=parseDate(parts[1]||'');
    if(parts.length!==2||!t||at===null||at<=now||at>now+90*DAY||Object.keys(d.events).length>=12)return reply('Use :evento9 criar Título | AAAA-MM-DD HH:MM (até 90 dias, horário de Brasília).');
@@ -53,7 +53,7 @@ export async function communityFeature9({state,id,name,arg='',admin=false,now=Da
  if(name==='aniversario9'){
   if(lower==='off'){delete d.birthdays[id];return reply('Data removida.',true);}
   if(!p)return reply('Use :perfil.');
-  if(!raw)return reply('Opcional: :aniversario9 on DD/MM (sem ano, sem nome). O dia fica salvo no grupo, não aparece em lista pública. :aniversario9 cartao gera sua própria homenagem no dia. :aniversario9 off remove a data.');
+  if(!raw)return reply('Opcional: :aniversario9 on DD/MM (sem ano, sem nome). O comando de cadastro é visível no grupo; a data salva não aparece em lista pública. :aniversario9 cartao gera sua própria homenagem no dia. :aniversario9 off remove a data.');
   const m=/^on (\d\d)\/(\d\d)$/.exec(lower);
   if(m){const n=Date.parse('2000-'+m[2]+'-'+m[1]+'T00:00:00Z');if(!Number.isFinite(n)||new Date(n).toISOString().slice(5,10)!==m[2]+'-'+m[1])return reply('Data inválida.');d.birthdays[id]=m[2]+'-'+m[1];return reply('Preferência salva. Nenhum envio automático.',true);}
   if(lower==='cartao'){if(d.birthdays[id]!==localDay(now).slice(5))return reply('Cartão disponível na sua data cadastrada.');return reply(await invitation9('festa | Feliz aniversário! | Que seu dia seja especial | Muitas felicidades','cartao9'));}
@@ -72,7 +72,7 @@ export async function communityFeature9({state,id,name,arg='',admin=false,now=Da
   if(lower==='retirar'){if(poll.closed)return reply('Votação encerrada.');delete poll.votes[id];return reply('Voto retirado.',true);}
   const m=/^votar ([1-5])$/.exec(lower);if(m){const v=Number(m[1])-1;if(!p||poll.closed||v>=poll.opts.length)return reply('Votação indisponível.');if(!Object.hasOwn(poll.votes,id)&&Object.keys(poll.votes).length>=200)return reply('Limite de votos.');poll.votes[id]=v;return reply('Voto registrado. Você pode alterar enquanto estiver aberta.',true);}
   const votes=Object.values(poll.votes),n=votes.length;
-  return visual('VOTAÇÃO NEXUS',[poll.q,...poll.opts.flatMap((v,i)=>{const k=votes.filter(x=>x===i).length;return [(i+1)+'. '+v+' • '+k+' voto(s)',(n?'█'.repeat(Math.round(k/n*12))+'░'.repeat(12-Math.round(k/n*12)):'░'.repeat(12))+' '+(n?Math.round(k/n*100):0)+'%'];}),n+' votos • '+(poll.closed?'encerrada':'aberta'),':voto9 votar N | retirar'],'Resultados agregados, sem nomes');
+  return visual('VOTAÇÃO NEXUS',[poll.q,...poll.opts.flatMap((v,i)=>{const k=votes.filter(x=>x===i).length;return [(i+1)+'. '+v+' • '+k+' voto(s)',(n?'█'.repeat(Math.round(k/n*12))+'░'.repeat(12-Math.round(k/n*12)):'░'.repeat(12))+' '+(n?Math.round(k/n*100):0)+'%'];}),n+' votos • '+(poll.closed?'encerrada':'aberta'),':voto9 votar N | retirar'],'Resultados agregados • comandos visíveis no grupo');
  }
  if(name==='clube9'){
   if(!raw||lower==='lista')return visual('CLUBES NEXUS',Object.entries(d.clubs).flatMap(([k,c])=>[c.title+' • '+k+' • '+c.ids.length+' membros',c.topic]).concat(':clube9 criar Nome | Interesse',':clube9 entrar CÓDIGO | sair CÓDIGO'));
