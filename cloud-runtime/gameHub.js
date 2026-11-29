@@ -1,3 +1,4 @@
+import {cardCatalog9} from './cardGames9.js';
 import {catalog9} from './games9.js';
 import {nexusNames} from './nexus9.js';
 import {competitive8} from './competitive8.js';
@@ -56,7 +57,7 @@ Object.assign(catalog,{
  investigacao:['Investigação cooperativa','grupo','novo','entrar → iniciar; 1, 2 ou 3; turnos']
 });
 Object.assign(catalog,catalog8,{gamao:['Gamão','ambos','novo','entrar → iniciar; dado; 24 18 6; bar 22 3; 1 fora 1; bot medio'],imagemeacao:['Imagem e Ação','ambos','novo','entrar → iniciar; palpite palavra; dica; solo 5'],rummimulti:['Rummikub multiplayer','grupo','novo','entrar → pv → iniciar; jogar IDs / IDs; reorganizar IDs / IDs; comprar; mao']});
-Object.assign(catalog,catalog9);
+Object.assign(catalog,catalog9,cardCatalog9);
 export const gameCatalog=Object.freeze(catalog);
 export const gameCommands=new Set([...Object.keys(catalog),'resposta','revanche','historicopartidas','tema7','estatisticas7','medalhas7','torneio7','animacao7',...controls8,...competitive8,...nexusNames]);
 export function gameGuide(k){if(!Object.hasOwn(catalog,k))return null;const [title,mode,start,how]=catalog[k];return '🎮 *'+title+'* • '+mode+'\nComeçar: :'+k+(start?' '+start:'')+'\nComo jogar: '+how+'\nCentral: :jogos';}
@@ -72,7 +73,7 @@ const catalogSections={
  todos:Object.keys(catalog),
  solo:Object.keys(catalog).filter(k=>['solo','ambos'].includes(catalog[k][1])),
  grupo:Object.keys(catalog).filter(k=>['grupo','ambos'].includes(catalog[k][1])),
- tabuleiro:['uno','unobot','domino','xadrez','damas','naval','velha','velhadupla','ludo','imobiliario','trilha','conecta4','reversi','pontinhos','rummikub','rummimulti','gamao','paciencia','futebol9'],
+ tabuleiro:['uno','unobot','domino','xadrez','damas','naval','velha','velhadupla','ludo','imobiliario','trilha','conecta4','reversi','pontinhos','rummikub','rummimulti','gamao','paciencia','futebol9','truco9','canastra9','buraco9'],
  logica:['memoria','sudoku','termo','2048','forca','numero','cruzadas','encoded','inverse','adivinha','mastermind','nonograma','deslizante','diferencas','campominado','kenken','kakuro','mahjong','cobrinha','tetris','logicacoop','batalhapalavras'],
  estudos:['stop','quiz','quizmulti','batalhaconhecimento','bingoeducativo','detetive','tesouro','quizmusical','investigacao','quizbandeiras','quizgeografia','escape','casos','imagemeacao','quizmilhao','gartic9'],
  equipe:['coop','expedicao','reliquia','campeonato','torneiouno','torneio7'],
