@@ -14,11 +14,13 @@ export function webSessions9({clock=Date.now}={}){
 }
 export function webView9(state,id,now=Date.now()){
  const d=state.nexus9,rooms=Object.values(d?.rooms||{}).filter(r=>r.expires>now).slice(0,48).map(r=>({key:r.key,game:r.k,board:r.b.slice(),side:r.ids.indexOf(id)+1,turn:r.turn+1,started:r.started,done:r.done,result:r.result||'',seconds:r.seconds,deadline:r.deadline,version:r.moves.length,count:r.ids.length,ranked:r.ranked===true,bot:r.ids.includes('iris-nexus')}));
- return {rooms,theme:state.game7?.theme||'iris',now};
+ const replays=(d?.replays||[]).slice(-40).reverse().map(r=>({key:r.key,game:r.k,result:r.result||'',moves:r.moves.map(m=>({m:m.m,side:m.side}))}));
+ return {rooms,replays,theme:state.game7?.theme||'iris',now};
 }
 export function webCommand9(input){
  if(input?.action==='create'&&['velha','conecta4'].includes(input.game)&&[0,30,60,90,120,180].includes(input.seconds)&&typeof input.bot==='boolean')return (input.bot?'bot':'novo')+' '+input.game+' '+input.seconds;
  if(input?.action==='join'&&valid(input.room,10))return 'entrar '+input.room;
+ if(input?.action==='resign'&&valid(input.room,10)&&input.confirm===true)return 'desistir '+input.room;
  if(input?.action==='move'&&valid(input.room,10)&&Number.isInteger(input.move)&&input.move>=1&&input.move<=9&&Number.isInteger(input.version)&&input.version>=0&&input.version<=42)return 'jogar '+input.room+' '+input.move;
  return null;
 }
