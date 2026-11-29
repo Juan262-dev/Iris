@@ -1,5 +1,5 @@
 import {competitiveSnapshot,competitiveApply} from './competitive8.js';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,randomInt} from 'node:crypto';
 import {game7Visual,publicMoveAnimation8} from './gameVisual.js';
 import {recordGame} from './profileCard.js';
 export const nexusNames=['nexus','sala9','fila9','torneio9','liga9','replay9'];
@@ -9,13 +9,16 @@ const code=()=>randomBytes(5).toString('hex');
 const modes=['conecta4','velha'];
 const db=s=>s.nexus9??={rooms:{},queue:{},ratings:{},cup:null,replays:[]};
 const normalize=v=>String(v||'').normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase().replace(/\s+/g,' ');
-const label=(r,p)=>r.ids[p]===BOT?'Íris':'Jogador '+(p+1);
+const label=(r,p)=>r.ids[p]===BOT?'Íris':r.coop?'Equipe humana':'Jogador '+(p+1);
 const dims=k=>k==='conecta4'?[7,6,4]:[3,3,3];
 function choices(b,k){const [w,h]=dims(k);return k==='conecta4'?Array.from({length:w},(_,i)=>i).filter(i=>!b[i]):b.map((v,i)=>v?-1:i).filter(i=>i>=0);}
 function placed(b,k,m,side){const a=b.slice();if(k==='conecta4'){for(let i=5;i>=0;i--)if(!a[i*7+m]){a[i*7+m]=side;return a;}}else if(!a[m]){a[m]=side;return a;}return null;}
 export function victor(b,k){const [w,h,n]=dims(k);for(let r=0;r<h;r++)for(let c=0;c<w;c++){const s=b[r*w+c];if(!s)continue;for(const [dx,dy] of [[1,0],[0,1],[1,1],[-1,1]]){let yes=true;for(let j=1;j<n;j++){const x=c+dx*j,y=r+dy*j;if(x<0||x>=w||y<0||y>=h||b[y*w+x]!==s){yes=false;break;}}if(yes)return s;}}return b.every(Boolean)?0:null;}
-export function nexusBest(b,k,side=2){
- const depth=k==='velha'?9:5;
+export function nexusBest(b,k,side=2,level=5,choose=randomInt){
+ const available=choices(b,k);if(!available.length)return undefined;if(level===1)return available[choose(available.length)];
+ const win=available.find(m=>victor(placed(b,k,m,side),k)===side);if(win!==undefined)return win;
+ if(level===2)return available[choose(available.length)];
+ const depth=k==='velha'?[0,0,0,2,4,9][level]:[0,0,0,2,4,5][level];
  function score(a,turn,n,alpha,beta){const v=victor(a,k);if(v!==null)return v===side?100+n:v===0?0:-100-n;if(!n){if(k!=='conecta4')return 0;let h=0;
  for(let y=0;y<6;y++)for(let x=0;x<7;x++)for(const [dx,dy] of [[1,0],[0,1],[1,1],[-1,1]]){const xx=x+dx*3,yy=y+dy*3;if(xx<0||xx>=7||yy<0||yy>=6)continue;let own=0,opp=0;for(let j=0;j<4;j++){const v=a[(y+dy*j)*7+x+dx*j];if(v===side)own++;else if(v===3-side)opp++;}if(!opp)h+=[0,1,4,12,0][own];if(!own)h-=[0,1,4,14,0][opp];}return Math.max(-90,Math.min(90,h));}
  let best=turn===side?-Infinity:Infinity;for(const m of choices(a,k)){const x=score(placed(a,k,m,turn),3-turn,n-1,alpha,beta);if(turn===side){best=Math.max(best,x);alpha=Math.max(alpha,best);}else{best=Math.min(best,x);beta=Math.min(beta,best);}if(beta<=alpha)break;}return best;}
@@ -25,21 +28,22 @@ const rating=(d,id)=>d.ratings[id]?.score??1000;
 const division=n=>n>=1500?'Diamante':n>=1300?'Ouro':n>=1100?'Prata':'Bronze';
 function rank(d,ids,w){if(ids.includes(BOT))return;const a=rating(d,ids[0]),b=rating(d,ids[1]),e=1/(1+10**((b-a)/400)),v=w===0?.5:w===1?1:0,delta=Math.round(24*(v-e));for(let i=0;i<2;i++){const p=d.ratings[ids[i]]??={score:1000,played:0};p.score=Math.min(2500,Math.max(100,p.score+(i===0?delta:-delta)));p.played++;const k=w===0?'d':w===i+1?'w':'l';p[k]=(p[k]||0)+1;p.peak=Math.max(p.peak||1000,p.score);}}
 function make(d,k,ids,now,seconds=90,cup=false,ranked=false){for(const [key,r] of Object.entries(d.rooms))if(r.done&&Object.keys(d.rooms).length>=48)delete d.rooms[key];let key=code();while(Object.hasOwn(d.rooms,key))key=code();const [w,h]=dims(k);const r={key,k,ids:ids.slice(),b:Array(w*h).fill(0),turn:0,moves:[],started:ids.length===2,done:false,seconds,cup,ranked,deadline:ids.length===2&&seconds?now+seconds*1000:0,expires:now+DAY};d.rooms[key]=r;return r;}
-function active(d,id){return Object.values(d.rooms).some(r=>!r.done&&r.ids.includes(id));}
+const humans=r=>r.coop||r.ids.filter(x=>x!==BOT);
+function active(d,id){return Object.values(d.rooms).some(r=>!r.done&&humans(r).includes(id));}
 function reserved(d,id){return !!d.cup&&['lobby','playing'].includes(d.cup.phase)&&d.cup.ids.includes(id);}
 function board(state,r,notice='',replay=false,steps=r.moves.length,before=null){let b=r.b;if(replay){b=Array(dims(r.k)[0]*dims(r.k)[1]).fill(0);for(const m of r.moves.slice(0,steps))b=placed(b,r.k,m.m,m.side);}
- const [cols,rows]=dims(r.k);const view={title:titles[r.k].toUpperCase()+' • NEXUS',sub:replay?'Replay '+steps+'/'+r.moves.length:r.done?'Partida encerrada':r.started?'Vez: '+label(r,r.turn):'Sala aguardando jogador',command:':sala9',grid:{cols,rows,kind:r.k==='velha'?'cells':'discs',values:b.map((v,i)=>v?r.k==='velha'?(v===1?'X':'O'):String(v):r.k==='velha'?String(i+1):'')},lines:[...(notice?[notice]:[]),'Sala '+r.key+' • '+r.moves.length+' jogadas',r.done?r.result||'Encerrada':r.started?'Turno: '+(r.seconds?r.seconds+' s':'sem limite'):'Use :sala9 entrar '+r.key,'Jogar: :sala9 jogar '+r.key+' 1',':sala9 desistir '+r.key,':sala9 ver '+r.key+' | :replay9 '+r.key+' 0']};const theme=state.game7?.theme||'iris';return before&&r.k==='conecta4'&&state.nexus9?.animate===true?publicMoveAnimation8(view,{name:'conecta4',b:before},theme):game7Visual(view,theme);}
+ const [cols,rows]=dims(r.k);const view={title:titles[r.k].toUpperCase()+' • NEXUS',sub:replay?'Replay '+steps+'/'+r.moves.length:r.done?'Partida encerrada':r.started?'Vez: '+label(r,r.turn):'Sala aguardando jogador',command:':sala9',grid:{cols,rows,kind:r.k==='velha'?'cells':'discs',values:b.map((v,i)=>v?r.k==='velha'?(v===1?'X':'O'):String(v):r.k==='velha'?String(i+1):'')},lines:[...(notice?[notice]:[]),'Sala '+r.key+' • '+r.moves.length+' jogadas',...(r.coop?['Equipe: '+r.coop.length+'/4 • '+(r.started?'jogador humano '+((r.coopTurn||0)+1):'entrar para cooperar')]:[]),...(r.ids.includes(BOT)?['Dificuldade: '+(r.level||5)+'/5']:[]),r.done?r.result||'Encerrada':r.started?'Turno: '+(r.seconds?r.seconds+' s':'sem limite'):'Use :sala9 entrar '+r.key,'Jogar: :sala9 jogar '+r.key+' 1',':sala9 desistir '+r.key,':sala9 ver '+r.key+' | :replay9 '+r.key+' 0']};const theme=state.game7?.theme||'iris';return before&&r.k==='conecta4'&&state.nexus9?.animate===true?publicMoveAnimation8(view,{name:'conecta4',b:before},theme):game7Visual(view,theme);}
 function startRound(d,now){const c=d.cup;c.pairs=[];c.winners=[];for(let i=0;i<c.pending.length;i+=2)c.pairs.push({ids:c.pending.slice(i,i+2),room:null,winner:null,draws:0});c.pending=[];c.round++;for(const pair of c.pairs){pair.room=make(d,c.k,pair.ids,now,c.seconds,true,true).key;}}
 function advance(d,r,w,now){const c=d.cup;if(!r.cup||c?.phase!=='playing')return;const p=c.pairs.find(x=>x.room===r.key);if(!p)return;if(w===0){p.draws++;if(p.draws>=3){c.phase='cancelled';for(const x of c.pairs){const g=d.rooms[x.room];if(g&&!g.done){g.done=true;g.result='Torneio encerrado após empates.';g.expires=now+3600000;}}return;}p.room=make(d,r.k,p.ids.slice().reverse(),now,c.seconds,true,true).key;return;}p.winner=r.ids[w-1];if(c.pairs.every(x=>x.winner)){const next=c.pairs.map(x=>x.winner);if(next.length===1){c.champion=next[0];c.phase='done';}else{c.pending=next;startRound(d,now);}}}
 function finish(state,d,r,w,now,reason=''){r.done=true;r.winner=w;r.result=reason||(w===0?'Empate.':label(r,w-1)+' venceu!');r.expires=now+3600000;r.deadline=0;
- const game=r.k==='velha'?'velhadupla':'conecta4',before=competitiveSnapshot(state,game);if(r.ranked)rank(d,r.ids,w);for(const [i,id] of r.ids.entries())if(id!==BOT)recordGame(state,game,id,w===0?'d':w===i+1?'w':'l');competitiveApply(state,game,before,now);
+ const game=r.k==='velha'?'velhadupla':'conecta4',before=competitiveSnapshot(state,game);if(r.ranked)rank(d,r.ids,w);for(const id of humans(r)){const side=r.coop?1:r.ids.indexOf(id)+1;recordGame(state,game,id,w===0?'d':w===side?'w':'l');if(r.coop&&w===1&&state.players[id]){const p=state.players[id];(p.quantumBadges??={}).cooperative=true;}if(r.ids.includes(BOT)&&(r.level||5)===5&&w===side&&state.players[id]){(state.players[id].quantumBadges??={}).expert=true;}}competitiveApply(state,game,before,now);
  // Public moves only. Do not retain account identifiers in archived replays.
  d.replays.push({key:r.key,k:r.k,moves:r.moves.map(x=>({...x})),b:r.b.slice(),done:true,result:r.result,ids:['P1','P2'],seconds:r.seconds});if(d.replays.length>40)d.replays.shift();
  advance(d,r,w,now);
 }
 function move(state,d,r,m,now){const b=placed(r.b,r.k,m,r.turn+1);if(!b)return false;r.moves.push({m,side:r.turn+1});r.b=b;const w=victor(b,r.k);if(w!==null)finish(state,d,r,w,now);else{r.turn=1-r.turn;r.deadline=r.seconds?now+r.seconds*1000:0;r.expires=now+DAY;}return true;}
 export function nexusTick(state,now=Date.now()){const d=state.nexus9;if(!d)return false;let changed=false;if(d.cup?.phase==='lobby'&&d.cup.expires&&d.cup.expires<=now){d.cup.phase='cancelled';changed=true;}for(const [id,q] of Object.entries(d.queue))if(q.until<=now){delete d.queue[id];changed=true;}for(const [k,r] of Object.entries(d.rooms)){if(r.started&&!r.done&&r.deadline&&r.deadline<=now){finish(state,d,r,2-r.turn,now,'Tempo esgotado • '+label(r,1-r.turn)+' venceu.');changed=true;}else if(r.expires<=now){if(!r.done&&r.cup&&d.cup?.phase==='playing')d.cup.phase='cancelled';delete d.rooms[k];changed=true;}}return changed;}
-export function removeNexus(state,id){const d=state.nexus9;if(!d)return;delete d.ratings[id];delete d.queue[id];if(d.cup?.ids.includes(id)){for(const [k,r] of Object.entries(d.rooms))if(r.cup)delete d.rooms[k];delete d.cup;}for(const [k,r] of Object.entries(d.rooms))if(r.ids.includes(id))delete d.rooms[k];}
+export function removeNexus(state,id){const d=state.nexus9;if(!d)return;delete d.ratings[id];delete d.queue[id];if(d.cup?.ids.includes(id)){for(const [k,r] of Object.entries(d.rooms))if(r.cup)delete d.rooms[k];delete d.cup;}for(const [k,r] of Object.entries(d.rooms))if(humans(r).includes(id))delete d.rooms[k];}
 export async function nexusFeature({state,id,name,arg='',owner=false,now=Date.now(),web=false}){
  if(!nexusNames.includes(name))return null;arg=normalize(arg);const d=db(state),clean=nexusTick(state,now),reply=(s,c=false)=>out(s,c||clean);
  const render=(r,notice='',changed=false,replay=false,steps=r.moves.length,before=null)=>web?Promise.resolve(reply(notice||'Mesa atualizada.',changed)):board(state,r,notice,replay,steps,before).then(v=>reply(v,changed));
@@ -59,17 +63,18 @@ export async function nexusFeature({state,id,name,arg='',owner=false,now=Date.no
  }
  if(name==='sala9'){
  if(/^animacao (on|off)$/.test(arg)){if(!owner)return reply('Somente responsável.');d.animate=arg.endsWith('on');return reply(d.animate?'Animações do Conecta 4 Nexus ativadas.':'Animações desativadas.',true);}
- const m=/^(novo|bot) (conecta4|velha)(?: (0|30|60|90|120|180))?$/.exec(arg);
- if(m){if(active(d,id)||reserved(d,id)||count()>=16)return reply('Limite de salas ou atividade atual.');delete d.queue[id];return render(make(d,m[2],m[1]==='bot'?[id,BOT]:[id],now,Number(m[3]??90)), 'Sala criada.',true);}
- if(!arg||arg==='lista')return reply('Salas abertas:\n'+(Object.values(d.rooms).filter(r=>!r.done).map(r=>r.key+' • '+titles[r.k]+' • '+r.ids.length+'/2').join('\n')||'Nenhuma.'));
- const cmd=/^(entrar|ver|jogar|sair|desistir) ([a-f0-9]{10})(?: ([1-9]))?$/.exec(arg),r=cmd&&d.rooms[cmd[2]];if(!r)return reply('Use :sala9 lista ou :sala9 novo conecta4 90.');
+ const m=/^(novo|bot|coop) (conecta4|velha)(?: (0|30|60|90|120|180))?(?: nivel ([1-5]))?$/.exec(arg);
+ if(m){if(active(d,id)||reserved(d,id)||count()>=16)return reply('Limite de salas ou atividade atual.');if(m[1]==='novo'&&m[4])return reply('Nível só para partidas contra a Íris.');delete d.queue[id];const r=make(d,m[2],m[1]==='bot'?[id,BOT]:[id],now,Number(m[3]??90));if(m[1]!=='novo')r.level=Number(m[4]||5);if(m[1]==='coop'){r.coop=[id];r.coopTurn=0;}return render(r,'Sala criada.',true);}
+ if(!arg||arg==='lista')return reply('Salas abertas:\n'+(Object.values(d.rooms).filter(r=>!r.done).map(r=>r.key+' • '+titles[r.k]+' • '+(r.coop?r.coop.length+'/4 coop':r.ids.length+'/2')).join('\n')||'Nenhuma.'));
+ const cmd=/^(entrar|ver|jogar|sair|desistir|iniciar) ([a-f0-9]{10})(?: ([1-9]))?$/.exec(arg),r=cmd&&d.rooms[cmd[2]];if(!r)return reply('Use :sala9 lista ou :sala9 novo conecta4 90.');
  if(cmd[1]==='ver')return render(r);
- if(cmd[1]==='entrar'){if(r.started||r.done||active(d,id)||reserved(d,id))return reply('Sala indisponível.');delete d.queue[id];r.ids.push(id);r.started=true;r.deadline=r.seconds?now+r.seconds*1000:0;return render(r,'Partida iniciada!',true);}
- if(!r.ids.includes(id))return reply('Você é espectador.');
- if(cmd[1]==='desistir'){if(!r.started||r.done)return reply('Partida não está em andamento.');const other=1-r.ids.indexOf(id);finish(state,d,r,other+1,now,label(r,1-other)+' desistiu. '+label(r,other)+' venceu.');return render(r,'Desistência registrada.',true);}
- if(cmd[1]==='sair'){if(r.cup||r.ranked&&r.started)return reply('Partida ranqueada: conclua ou aguarde o limite do turno.');delete d.rooms[r.key];return reply('Sala encerrada.',true);}
- if(!r.started||r.done||r.ids[r.turn]!==id)return reply('Não é sua vez ou partida encerrada.');
- const n=Number(cmd[3])-1;if(!choices(r.b,r.k).includes(n))return reply('Jogada inválida.');const before=r.b.slice();move(state,d,r,n,now);if(!r.done&&r.ids[r.turn]===BOT)move(state,d,r,nexusBest(r.b,r.k,r.turn+1),now);return render(r,'Jogada registrada.',true,false,r.moves.length,before);
+ if(cmd[1]==='entrar'){if(r.started||r.done||active(d,id)||reserved(d,id)||r.coop?.length>=4)return reply('Sala indisponível.');delete d.queue[id];if(r.coop){r.coop.push(id);return render(r,'Inscrição cooperativa registrada.',true);}r.ids.push(id);r.started=true;r.deadline=r.seconds?now+r.seconds*1000:0;return render(r,'Partida iniciada!',true);}
+ if(!humans(r).includes(id))return reply('Você é espectador.');
+ if(cmd[1]==='iniciar'){if(!r.coop||r.coop[0]!==id||r.started||r.done||r.coop.length<2)return reply('Criador inicia cooperação com 2 a 4 jogadores.');r.ids=[r.coop[0],BOT];r.started=true;r.deadline=r.seconds?now+r.seconds*1000:0;return render(r,'Equipe contra a Íris!',true);}
+ if(cmd[1]==='desistir'){if(!r.started||r.done)return reply('Partida não está em andamento.');if(r.coop&&r.coop[0]!==id)return reply('O criador pode encerrar a partida cooperativa.');const other=r.coop?1:1-r.ids.indexOf(id);finish(state,d,r,other+1,now,label(r,1-other)+' desistiu. '+label(r,other)+' venceu.');return render(r,'Desistência registrada.',true);}
+ if(cmd[1]==='sair'){if(r.coop&&r.coop[0]!==id){if(r.started)return reply('Peça ao criador para encerrar a partida cooperativa.');r.coop=r.coop.filter(x=>x!==id);return render(r,'Inscrição retirada.',true);}if(r.cup||r.ranked&&r.started)return reply('Partida ranqueada: conclua ou aguarde o limite do turno.');delete d.rooms[r.key];return reply('Sala encerrada.',true);}
+ if(!r.started||r.done||(r.coop?r.turn!==0||r.coop[r.coopTurn]!==id:r.ids[r.turn]!==id))return reply('Não é sua vez ou partida encerrada.');
+ const n=Number(cmd[3])-1;if(!choices(r.b,r.k).includes(n))return reply('Jogada inválida.');const before=r.b.slice();move(state,d,r,n,now);if(!r.done&&r.ids[r.turn]===BOT)move(state,d,r,nexusBest(r.b,r.k,r.turn+1,r.level||5),now);if(r.coop&&!r.done)r.coopTurn=(r.coopTurn+1)%r.coop.length;return render(r,'Jogada registrada.',true,false,r.moves.length,before);
  }
  return reply(null);
 }
