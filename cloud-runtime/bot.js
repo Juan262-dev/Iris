@@ -41,7 +41,7 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
     const makeSocket = baileys.makeWASocket || baileys.default;
     if (typeof makeSocket !== 'function') throw new Error('Baileys socket export unavailable');
     const chats = await loadChatSettings();
-    const features = makeFeatures();
+    const features = makeFeatures({authorizedGroups:()=>chats.list().filter(jid=>chats.has(jid))});
     const stopTickets=makeStopTickets();
     const gameQuotes=makeGameQuotes();
     const privateQuotes=privateQuotes8();
