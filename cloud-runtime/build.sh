@@ -120,6 +120,8 @@ node cloud-runtime/community9.test.js
 node --check cloud-runtime/play-web/app.js
 node --check cloud-runtime/webGaming9.js
 node cloud-runtime/webGaming9.test.js
+node --check cloud-runtime/managerNexus9.js
+node cloud-runtime/managerNexus9.test.js
 node --check cloud-runtime/inbound7.js
 node cloud-runtime/inbound7.test.js
 cd cloud-runtime
