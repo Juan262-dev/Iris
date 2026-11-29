@@ -137,7 +137,7 @@ export function makeFeatures({authorizedGroups=()=>[]}={}) {
             return premiumMenu(arg,theme,arg?menu(arg):'🌸 Íris Cloud 6.0 • :infinity | :menu jogos | midia | economia | diversao | admin | geral. :menutexto para lista completa.');
         }
         if(name==='gruporef8')return owner?'Referência temporária no Manager: Grupo '+groupRef8(jid).slice(0,6):null;
-        if(name==='versao')return '🌸 Íris Cloud 9.0 Nexus — :nexus | :sala9 | :torneio9 | :liga9 | :evolution';
+        if(name==='versao')return '🌸 Íris Cloud 10.0 Quantum • etapa 1 — :quantum | :nexus | :sala9 | :web9';
         if (name === 'ping') return '🌸 Íris — online!';
         if (name === 'status') return '🌸 Íris conectada. Grupo autorizado. Comandos e respostas de jogos ativos.';
         if (name === 'diagnostico') { const d=runtimeStatus(); return '⚙️ Íris Cloud\nWhatsApp: '+d.whatsapp+'\nBanco: '+d.storage+'\nFila de mídia: '+d.media+'\nFila de comandos: '+d.commands+'\nProcessados: '+d.processed+' | Erros: '+d.errors+' | Lentos: '+d.slow+' | Descartados por limite: '+d.dropped+'\nMemória: '+Math.round(process.memoryUsage().rss/1048576)+' MB\nHeap: '+Math.round(process.memoryUsage().heapUsed/1048576)+' MB\nTempo online: '+Math.floor(process.uptime()/60)+' min\nNode: '+process.versions.node+'\nOperações: serialização por grupo; deduplicação persistente de mutações (até 10 min).'; }
