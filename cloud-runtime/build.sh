@@ -111,6 +111,8 @@ node --check cloud-runtime/games9.js
 node cloud-runtime/games9.test.js
 node --check cloud-runtime/cardGames9.js
 node cloud-runtime/cardGames9.test.js
+node --check cloud-runtime/inter9.js
+node cloud-runtime/inter9.test.js
 node --check cloud-runtime/inbound7.js
 node cloud-runtime/inbound7.test.js
 cd cloud-runtime
