@@ -1,5 +1,5 @@
 import {unoRoute} from './unoVisual.js';
-export const privateGames8=new Set(['uno','unobot','domino','naval','rummimulti']);
+export const privateGames8=new Set(['uno','unobot','domino','naval','rummimulti','truco9','canastra9','buraco9']);
 export function privateMove(name,raw){
  if(typeof raw!=='string'||raw.length>500)return null;
  let a=raw.normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase().replace(/\s+/g,' ');
@@ -11,6 +11,8 @@ export function privateMove(name,raw){
  if(name==='domino'&&/^(?:[1-9]|1[0-9]|2[0-8])(?: ?[ed])?$|^[cp]$|^(comprar|passar)$/.test(a))return a;
  if(name==='naval'&&/^[a-f][1-6]$/.test(a))return a;
  if(name==='rummimulti'&&/^(?:jogar|reorganizar) [0-9 /]+$|^(c|p|comprar|passar)$/.test(a))return a;
+ if(name==='truco9'&&/^(?:jogar [1-9]\d?|truco|aceitar|correr)$/.test(a))return a;
+ if(['canastra9','buraco9'].includes(name)&&/^(?:comprar|lixo|baixar [0-9 ]+|ampliar [1-9]\d? [0-9 ]+|descartar [1-9]\d{0,2})$/.test(a))return a;
  return null;
 }
 export function privateQuotes8({clock=Date.now,limit=240,ttl=300000}={}){
