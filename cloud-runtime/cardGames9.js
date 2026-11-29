@@ -12,7 +12,7 @@ const DAY=86400000,out=(text,changed=false)=>({text,changed});
 const norm=v=>String(v||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/g,' ');
 const rank=n=>(n-1)%13+1,suit=n=>Math.floor((n-1)/13)%4;
 const suitNames=['♦','♠','♥','♣'],ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-const label=n=>ranks[rank(n)-1]+suitNames[suit(n)];
+const label=n=>n>104?'★':ranks[rank(n)-1]+suitNames[suit(n)];
 const visual=n=>({num:label(n),slot:n,color:suit(n)%2===0?0:3,used:false});
 const shuffle=(a,choose)=>{for(let i=a.length-1;i>0;i--){const j=choose(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 const team=(g,id)=>g.ids.indexOf(id)%2,tag=(g,id)=>'Jogador '+(g.ids.indexOf(id)+1);
@@ -32,20 +32,22 @@ export function trucoHandWinner(tricks){
  if(tricks.length>=2){if(tricks[0]===-1&&tricks[1]>=0)return tricks[1];if(tricks[0]>=0&&tricks[1]===-1)return tricks[0];}
  if(tricks.length===3)return tricks.find(x=>x>=0)??-1;return null;
 }
-export function validMeld9(name,a){
- if(!Array.isArray(a)||a.length<3||a.length>14||new Set(a).size!==a.length||a.some(n=>!legalId(n,104)))return false;
+export function validMeld9(name,a,wild=false){
+ if(!Array.isArray(a)||a.length<3||a.length>14||new Set(a).size!==a.length||a.some(n=>!legalId(n,wild?108:104)))return false;
+ if(wild&&a.some(n=>n>104)){const natural=a.filter(n=>n<=104),j=a.length-natural.length;if(j!==1||natural.length<2)return false;if(name==='canastra9')return a.length<=8&&natural.every(n=>rank(n)===rank(natural[0]));if(a.length>13||!natural.every(n=>suit(n)===suit(natural[0])))return false;const r=natural.map(rank).sort((x,y)=>x-y);return new Set(r).size===r.length&&r.at(-1)-r[0]+1<=a.length;}
  if(name==='canastra9')return a.length<=8&&a.every(n=>rank(n)===rank(a[0]));
  if(a.length>13||!a.every(n=>suit(n)===suit(a[0])))return false;
  const r=a.map(rank).sort((x,y)=>x-y);return r.every((v,i)=>v===r[0]+i);
 }
-const value=n=>rank(n)===1?15:rank(n)>=8?10:5;
-function points(g,t){return g.melds[t].reduce((a,m)=>a+m.reduce((s,n)=>s+value(n),0)+(m.length>=7?200:0),0)-g.ids.filter(id=>team(g,id)===t).reduce((a,id)=>a+g.hands[id].reduce((s,n)=>s+value(n),0),0);}
+const value=n=>n>104?50:rank(n)===1?15:rank(n)>=8?10:5;
+const bonus=m=>m.length>=7?(m.some(n=>n>104)?100:200):0;
+function points(g,t){return g.melds[t].reduce((a,m)=>a+m.reduce((s,n)=>s+value(n),0)+bonus(m),0)-g.ids.filter(id=>team(g,id)===t).reduce((a,id)=>a+g.hands[id].reduce((s,n)=>s+value(n),0),0);}
 function end(state,name,g,now,winner,notice){
  g.done=true;g.expires=now+3600000;g.result=notice;
  for(const id of g.ids)recordGame(state,name,id,winner===-1?'d':team(g,id)===winner?'w':'l');
 }
 function scoreTruco(state,g,now,w,choose){if(w>=0)g.scores[w]+=g.value;const notice=w<0?'Mão empatada.':'Equipe '+(w+1)+' ganhou '+g.value+' ponto(s).';if(g.scores.some(v=>v>=12)){end(state,'truco9',g,now,g.scores[0]>=12?0:1,notice+' Partida encerrada.');return;}g.lead=(g.lead+1)%g.ids.length;trucoDeal(g,choose);g.notice=notice;}
-function startMeld(g,choose){g.deck=shuffle(Array.from({length:104},(_,i)=>i+1),choose);g.hands=Object.fromEntries(g.ids.map(id=>[id,g.deck.splice(0,11)]));g.reserve=[g.deck.splice(0,11),g.deck.splice(0,11)];g.taken=[false,false];g.discard=[g.deck.pop()];g.melds=[[],[]];g.drawn=false;}
+function startMeld(g,choose){g.deck=shuffle(Array.from({length:g.wild?108:104},(_,i)=>i+1),choose);g.hands=Object.fromEntries(g.ids.map(id=>[id,g.deck.splice(0,11)]));g.reserve=[g.deck.splice(0,11),g.deck.splice(0,11)];g.taken=[false,false];g.discard=[g.deck.pop()];g.melds=[[],[]];g.drawn=false;}
 function endMeld(state,name,g,now){g.scores=[points(g,0),points(g,1)];end(state,name,g,now,g.scores[0]===g.scores[1]?-1:g.scores[0]>g.scores[1]?0:1,'Rodada encerrada • '+g.scores.join(' × ')+' pontos.');}
 function emptied(state,name,g,id,now){
  if(g.hands[id].length)return false;const t=team(g,id);
@@ -56,8 +58,8 @@ async function publicBoard(state,name,g,notice=''){
  const lines=[...(notice?[notice]:[]),...g.ids.map(id=>tag(g,id)+' • Equipe '+(team(g,id)+1)+' • '+(g.started?g.hands[id].length+' cartas':validUnoRoute(g.routes[id])?'PV confirmado':'PV pendente'))];
  const view={title:cardCatalog9[name][0].toUpperCase(),sub:g.done?'Encerrado':g.started?'Vez: '+tag(g,g.ids[g.turn]):'Sala • 2 ou 4 jogadores',command:':'+name,lines};
  if(g.started&&mode(name)){lines.push('Placar: '+g.scores.join(' × ')+' • Mão vale '+g.value,'Vira: '+label(g.vira),'Vazas: '+g.tricks.map(t=>t<0?'empate':'Equipe '+(t+1)).join(' | '));if(g.offer)lines.push('Equipe '+(2-g.offer.team)+': aceitar ou correr ('+g.offer.value+' pontos).');view.tiles=g.trick.map(x=>visual(x.card));}
- if(g.started&&!mode(name)){lines.push('Monte: '+g.deck.length+' • Lixo: '+g.discard.length+' • Topo: '+(g.discard.length?label(g.discard.at(-1)):'—'),'Mortos: '+g.taken.map(v=>v?'usado':'disponível').join(' / '),'Pontos da mesa: '+g.melds.map(a=>a.reduce((s,m)=>s+m.reduce((q,n)=>q+value(n),0)+(m.length>=7?200:0),0)).join(' × '),g.drawn?'Baixar, ampliar ou descartar.':'Comprar ou lixo.');view.melds=g.melds.flatMap((a,t)=>a.map((m,i)=>m.map(visual)));for(let t=0;t<2;t++)lines.push('Equipe '+(t+1)+' jogos: '+(g.melds[t].map((m,i)=>(i+1)+': '+m.map(n=>label(n)+'#'+n).join(' ')).join(' | ')||'nenhum'));}
- if(!g.started)lines.push('Entre, confirme pv e aguarde iniciar.');if(g.done)lines.push(g.result);
+ if(g.started&&!mode(name)){lines.push('Monte: '+g.deck.length+' • Lixo: '+g.discard.length+' • Topo: '+(g.discard.length?label(g.discard.at(-1)):'—'),'Mortos: '+g.taken.map(v=>v?'usado':'disponível').join(' / '),'Pontos da mesa: '+g.melds.map(a=>a.reduce((s,m)=>s+m.reduce((q,n)=>q+value(n),0)+bonus(m),0)).join(' × '),g.drawn?'Baixar, ampliar ou descartar.':'Comprar ou lixo.');view.melds=g.melds.flatMap((a,t)=>a.map((m,i)=>m.map(visual)));for(let t=0;t<2;t++)lines.push('Equipe '+(t+1)+' jogos: '+(g.melds[t].map((m,i)=>(i+1)+': '+m.map(n=>label(n)+'#'+n).join(' ')).join(' | ')||'nenhum'));}
+ if(!mode(name))lines.push(g.wild?'Variante com curingas • limpa 200 / suja 100':'Variante natural • sem curingas');if(!g.started)lines.push('Entre, confirme pv e aguarde iniciar.');if(g.done)lines.push(g.result);
  return game7Visual(view,state.game7?.theme||'iris');
 }
 async function privateHand(state,name,g,id){
@@ -70,7 +72,7 @@ export function removeCardGames9(state,id){for(const [k,g] of Object.entries(sta
 export async function cardGame9({state,name,id,arg='',route=null,now=Date.now(),choose=randomInt}){
  if(!cardGames9.includes(name))return null;arg=norm(arg);const d=state.cardGames9??={};let g=d[name];if(g?.expires<=now){delete d[name];g=null;}
  if(!state.players?.[id])return out('Use :perfil antes de jogar.');
- if(arg==='novo'){if(g&&!g.done)return out('Partida ativa.');d[name]={ids:[id],routes:{},started:false,done:false,expires:now+600000};return out('Sala criada. :'+name+' entrar → pv → iniciar. 2 ou 4 jogadores, sem apostas.',true);}
+ if(arg==='novo'||!mode(name)&&arg==='novo curingas'){if(g&&!g.done)return out('Partida ativa.');d[name]={ids:[id],routes:{},wild:arg==='novo curingas',started:false,done:false,expires:now+600000};return out('Sala criada. :'+name+' entrar → pv → iniciar. 2 ou 4 jogadores, sem apostas.',true);}
  if(!g)return out('Use :'+name+' novo.');
  if(!arg||['mesa','m','placar','assistir'].includes(arg))return out(await publicBoard(state,name,g));
  if(arg==='entrar'){if(g.started||g.ids.includes(id)||g.ids.length>=4)return out('Inscrição indisponível.');g.ids.push(id);return out(await publicBoard(state,name,g,'Inscrito!'),true);}
@@ -101,7 +103,7 @@ export async function cardGame9({state,name,id,arg='',route=null,now=Date.now(),
  }else{
  if(!g.drawn)return out('Compre antes de baixar ou descartar.');
  const meld=/^baixar ([0-9 ]+)$/.exec(arg),add=/^ampliar ([1-9]\d?) ([0-9 ]+)$/.exec(arg),discard=/^descartar (\d{1,3})$/.exec(arg);
- if(meld||add){const i=add?Number(add[1])-1:-1,ns=(meld?meld[1]:add[2]).split(' ').map(Number),old=add?g.melds[t][i]:[];if(!old||!ns.length||new Set(ns).size!==ns.length||!ns.every(n=>hand.includes(n))||!validMeld9(name,old.concat(ns)))return out('Combinação inválida. Nenhuma carta alterada.');if(hand.length===ns.length&&g.taken[t]&&!g.melds[t].some(m=>m.length>=7)&&old.length+ns.length<7)return out('Para bater, sua equipe precisa de uma canastra de sete cartas.');if(add)g.melds[t][i]=old.concat(ns);else g.melds[t].push(ns);g.hands[id]=hand.filter(n=>!ns.includes(n));notice='Combinação válida.';if(emptied(state,name,g,id,now))notice=g.result||g.notice;
+ if(meld||add){const i=add?Number(add[1])-1:-1,ns=(meld?meld[1]:add[2]).split(' ').map(Number),old=add?g.melds[t][i]:[];if(!old||!ns.length||new Set(ns).size!==ns.length||!ns.every(n=>hand.includes(n))||!validMeld9(name,old.concat(ns),g.wild===true))return out('Combinação inválida. Nenhuma carta alterada.');if(hand.length===ns.length&&g.taken[t]&&!g.melds[t].some(m=>m.length>=7)&&old.length+ns.length<7)return out('Para bater, sua equipe precisa de uma canastra de sete cartas.');if(add)g.melds[t][i]=old.concat(ns);else g.melds[t].push(ns);g.hands[id]=hand.filter(n=>!ns.includes(n));notice='Combinação válida.';if(emptied(state,name,g,id,now))notice=g.result||g.notice;
  }else if(discard){const n=Number(discard[1]);if(!hand.includes(n))return out('Carta inválida.');if(hand.length===1&&g.taken[t]&&!g.melds[t].some(m=>m.length>=7))return out('Para bater, precisa de uma canastra de sete cartas.');g.hands[id]=hand.filter(c=>c!==n);g.discard.push(n);notice='Descarte concluído.';if(emptied(state,name,g,id,now))notice=g.result||g.notice;g.drawn=false;g.turn=(g.turn+1)%g.ids.length;
  }else return out('Use baixar IDs, ampliar N IDs ou descartar ID.');
  }
