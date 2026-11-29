@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {makeGameQuotes} from './gameQuotes7.js';
+let now=0;
+const q=makeGameQuotes({limit:2,clock:()=>now,ttl:100});
+const reply=(id,text)=>({extendedTextMessage:{text,contextInfo:{stanzaId:id}}});
+q.bind('a@g.us','one','campominado','a');
+q.bind('b@g.us','two','gamao','b');
+assert.deepEqual(q.resolve('a@g.us',reply('one','a1'),'a'),{name:'campominado',arg:'a1'});
+assert.equal(q.resolve('a@g.us',reply('one','a1'),'b'),null);
+q.bind('b@g.us','three','gamao','b');
+assert.ok(q.resolve('a@g.us',reply('one','a1'),'a'));
+assert.equal(q.resolve('b@g.us',reply('two','dado'),'b'),null);
+q.bind('c@g.us','four','reversi','c');
+assert.equal(q.resolve('a@g.us',reply('one','a1'),'a'),null);
+assert.ok(q.resolve('b@g.us',reply('three','dado'),'b'));
+now=101;
+assert.equal(q.resolve('b@g.us',reply('three','dado'),'b'),null);
+console.log('Iris: bounded quote registry capacity, replacement, isolation and expiry tests passed');
