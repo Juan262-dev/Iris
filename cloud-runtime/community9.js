@@ -20,6 +20,13 @@ function prune(d,now){
  return change;
 }
 export function communityTick9(state,now=Date.now()){return state.community9?prune(state.community9,now):false;}
+export function eventReminders9(state,now=Date.now()){
+ const notices=[];for(const [k,e] of Object.entries(state.community9?.events||{})){
+ if(e.reminders!==true)continue;const left=e.at-now;e.sent??={};
+ if(left<=0&&left>=-120000&&!e.sent.start){e.sent.start=true;e.sent.before=true;notices.push('📅 Evento Nexus começando: '+e.title+' • '+fmt(e.at)+' • :evento9 ver '+k);}
+ else if(left>0&&left<=1800000&&!e.sent.before){e.sent.before=true;notices.push('📅 Evento Nexus em até 30 minutos: '+e.title+' • '+fmt(e.at)+' • :evento9 ver '+k);}
+ }return notices.slice(0,12);
+}
 export function removeCommunity9(state,id){
  const d=state.community9;if(!d)return;
  delete d.birthdays[id];delete d.albums[id];
@@ -37,12 +44,13 @@ export async function communityFeature9({state,id,name,arg='',admin=false,now=Da
  if(name==='comunidade9')return reply('NEXUS COMMUNITY\n:evento9 • :calendario9 • :clube9\n:voto9 • :meta9 • :aniversario9\n:galeria9 • :feira9\nParticipação voluntária; sem dinheiro real. Use cada comando sem argumento para ajuda.');
  if(name==='calendario9'||name==='evento9'){
   const events=Object.entries(d.events).sort((a,b)=>a[1].at-b[1].at).filter(([,e])=>e.at>=now);
-  if(name==='calendario9'||!raw||lower==='lista')return visual('CALENDÁRIO NEXUS',events.slice(0,12).flatMap(([k,e])=>[e.title+' • '+k,fmt(e.at)+' • '+e.ids.length+' inscritos']).concat(':evento9 criar Título | AAAA-MM-DD HH:MM',':evento9 entrar CÓDIGO | sair CÓDIGO'));
+  if(name==='calendario9'||!raw||lower==='lista')return visual('CALENDÁRIO NEXUS',events.slice(0,12).flatMap(([k,e])=>[e.title+' • '+k,fmt(e.at)+' • '+e.ids.length+' inscritos']).concat(':evento9 criar Título | AAAA-MM-DD HH:MM',':evento9 entrar CÓDIGO | sair CÓDIGO',':evento9 lembrete CÓDIGO on/off'));
   if(lower.startsWith('criar ')){
    if(!admin)return reply('Somente administradores podem criar eventos.');const t=clean(parts[0].slice(6),48),at=parseDate(parts[1]||'',now);
    if(parts.length!==2||!t||at===null)return reply('Formato inválido. Use :evento9 criar Título | hoje 18:00, amanhã 18:00 ou AAAA-MM-DD HH:MM. Horário de Brasília.');if(at<=now)return reply('O horário já passou. Escolha um horário futuro (Brasília).');if(at>now+90*DAY)return reply('Escolha uma data nos próximos 90 dias.');if(Object.keys(d.events).length>=12)return reply('Limite de 12 eventos. Cancele um evento antes de criar outro.');
    const k=code();d.events[k]={title:t,at,ids:[]};return reply('Evento '+k+' criado: '+t+' • '+fmt(at)+'. Inscrição voluntária: :evento9 entrar '+k,true);
   }
+  const remind=/^lembrete ([a-f0-9]{8}) (on|off)$/.exec(lower);if(remind){const e=d.events[remind[1]];if(!admin||!e||e.at<=now)return reply('Somente administradores podem alterar lembretes de eventos futuros.');e.reminders=remind[2]==='on';return reply(e.reminders?'Lembretes do evento ativados no grupo.':'Lembretes desativados.',true);}
   const m=/^(entrar|sair|cancelar|ver) ([a-f0-9]{8})$/.exec(lower),e=m&&d.events[m[2]];if(!e)return reply('Evento indisponível.');
   if(m[1]==='cancelar'){if(!admin)return reply('Somente administradores.');delete d.events[m[2]];return reply('Evento cancelado.',true);}
   if(m[1]==='ver')return reply(e.title+' • '+fmt(e.at)+' • '+e.ids.length+' inscritos.');
