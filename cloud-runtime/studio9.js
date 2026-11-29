@@ -1,14 +1,9 @@
 import sharp from 'sharp';
-import {randomBytes,createHash} from 'node:crypto';
+import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
-import {execFile} from 'node:child_process';
-import {promisify} from 'node:util';
-import {mkdtemp,writeFile,readFile,rm,stat} from 'node:fs/promises';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
 import {directFunImage} from './funMedia.js';
 import {unoRoute} from './unoVisual.js';
-const MB=1048576,exec=promisify(execFile);
+const MB=1048576;
 export const studio9Names=['studio9','fig3d','figanim9','convite9','montagem9','avatar9','converter9','compactar9','slides9','cartao9'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const clean=(s,n)=>{s=String(s||'').replace(/[\p{Cc}\p{Cf}]/gu,' ').replace(/\s+/g,' ').trim();if(Array.from(s).length>n)throw Error('text length');return s;};
@@ -49,7 +44,7 @@ export async function animate9(input,arg){
  if(m[1]==='espelho')p=p.flop();if(m[1]==='cinza')p=p.grayscale();
  let b=await p.png().toBuffer();
  if(m[1]==='borda')b=await sharp(b).composite([{input:svg(512,512,'<rect x="9" y="9" width="494" height="494" rx="24" stroke="#b49be9" stroke-width="16" fill="none"/>')}]).png().toBuffer();
- frames.push(await sharp(b).ensureAlpha().raw().toBuffer());
+ frames.push(await sharp(b).toColourspace('srgb').ensureAlpha().raw().toBuffer());
  }
  // libvips encodes a vertically stacked sequence using pageHeight.
  const stacked=Buffer.concat(frames);
