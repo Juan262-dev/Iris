@@ -1,3 +1,4 @@
+import {proGroup,proDaily,proMenu} from './managerPro8.js';
 import {withGameTheme8,gameTheme8} from './gameTheme8.js';
 import {competitive8,competitiveSnapshot,competitiveApply,competitiveFeature,removeCompetitive8} from './competitive8.js';
 import {studio8Names,packs8} from './studio8.js';
@@ -121,6 +122,7 @@ export function makeFeatures() {
         if(['menu','menupremium','menuimagem','ajudacartao'].includes(name)){
             const {state}=await readGroup(jid);const theme=groupConfig(state).theme;
             if(name==='ajudacartao')return helpCard(arg,theme);
+            if(!arg&&name==='menu'){const custom=await proMenu(state);if(custom)return custom;}
             if(['fun','brincadeiras'].includes(arg.toLowerCase()))return await funMenu();
             return premiumMenu(arg,theme,arg?menu(arg):'🌸 Íris Cloud 6.0 • :infinity | :menu jogos | midia | economia | diversao | admin | geral. :menutexto para lista completa.');
         }
@@ -380,9 +382,10 @@ export function makeFeatures() {
     const wrapped=input=>execute(input,input.command.name,()=>handle(input),readOnlyMedia.has(input.command.name));
     wrapped.chessMove=input=>execute({...input,shorthand:true},'xadrez',()=>handle.chessMove(input));
     wrapped.activity=input=>execute({...input,shorthand:true},input.command.name,()=>handle.activity(input));
+    wrapped.managerPro=({jid,input})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);const result=proGroup(state,input);if(result.changed)await save(s,state);return {status:result.status,value:result.value};});
     wrapped.world=async()=>null; // RPG retired; retain legacy data without serving it.
     wrapped.stopTick=({jid,now})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);const before=competitiveSnapshot(state,'stop');const result=stopTick(state,now);if(result.changed){competitiveApply(state,'stop',before,now);await save(s,state);}return result.text;});
-    wrapped.game7Tick=({jid,now})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);const snapshots=Object.fromEntries(['conecta4','reversi','pontinhos'].map(k=>[k,competitiveSnapshot(state,k)]));const result=await game7Tick(state,now);if(result.changed){for(const [k,b] of Object.entries(snapshots))competitiveApply(state,k,b,now);await save(s,state);}return result.notices;});
+    wrapped.game7Tick=({jid,now})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);const snapshots=Object.fromEntries(['conecta4','reversi','pontinhos'].map(k=>[k,competitiveSnapshot(state,k)]));const result=await game7Tick(state,now);const backed=proDaily(state,now);if(result.changed||backed){for(const [k,b] of Object.entries(snapshots))competitiveApply(state,k,b,now);await save(s,state);}return result.notices;});
     wrapped.schedule=handle.schedule;wrapped.welcome=handle.welcome;
     return wrapped;
 }
