@@ -1,3 +1,4 @@
+import {managerNexus9} from './managerNexus9.js';
 import {webView9,webCommand9} from './webGaming9.js';
 import {community9Names,communityFeature9,communityTick9,removeCommunity9} from './community9.js';
 import {studio9Names} from './studio9.js';
@@ -419,7 +420,7 @@ export function makeFeatures({authorizedGroups=()=>[]}={}) {
     const wrapped=input=>execute(input,input.command.name,()=>handle(input),readOnlyMedia.has(input.command.name));
     wrapped.chessMove=input=>execute({...input,shorthand:true},'xadrez',()=>handle.chessMove(input));
     wrapped.activity=input=>execute({...input,shorthand:true},input.command.name,()=>handle.activity(input));
-    wrapped.managerPro=({jid,input,authorized=()=>false})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);if(!authorized())return {status:403,value:{error:'Grupo não autorizado.'}};const result=proGroup(state,input);if(result.changed)await save(s,state);return {status:result.status,value:result.value};});
+    wrapped.managerPro=({jid,input,authorized=()=>false})=>groupSerial(jid,async()=>{const {s,state}=await readGroupRaw(jid);if(!authorized())return {status:403,value:{error:'Grupo não autorizado.'}};const result=await managerNexus9(state,input);if(!authorized())return {status:403,value:{error:'Grupo não autorizado.'}};if(result.changed)await save(s,state);return {status:result.status,value:result.value};});
     wrapped.webGaming=({jid,actor,sock,msg,owner,input,authorized})=>groupSerial(jid,async()=>{
         const {s,state}=await readGroupRaw(jid);
         if(!authorized())return {status:403,value:{error:'Grupo não autorizado.'}};
