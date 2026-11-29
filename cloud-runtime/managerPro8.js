@@ -30,10 +30,10 @@ export function proDaily(state,now=Date.now()){
  backup(state,now);return true;
 }
 export function proGroup(state,input={},now=Date.now()){
- const config=proConfig(state),p=state.managerPro8||{},summary=()=>({config:proConfig(state),revision:rev(proConfig(state)),backupAt:state.managerPro8?.backup?.at||null});
+ const config=proConfig(state),p=state.managerPro8||{},summary=()=>({config:proConfig(state),revision:rev({config:proConfig(state),backupAt:state.managerPro8?.backup?.at||null}),backupAt:state.managerPro8?.backup?.at||null});
  if(input.action==='get')return {status:200,value:summary(),changed:false};
  if(!['save','backup','restore'].includes(input.action))return {status:400,value:{error:'Ação inválida.'},changed:false};
- if(input.revision!==rev(config))return {status:409,value:{error:'Configuração mudou. Atualize antes de salvar.'},changed:false};
+ if(input.revision!==rev({config,backupAt:p.backup?.at||null}))return {status:409,value:{error:'Configuração mudou. Atualize antes de salvar.'},changed:false};
  if(input.action==='backup'){backup(state,now);return {status:200,value:summary(),changed:true};}
  if(input.action==='restore'){
  const v=validatePro(p.backup?.config);if(input.confirm!==true||!v)return {status:400,value:{error:'Confirme a restauração de uma cópia válida.'},changed:false};
