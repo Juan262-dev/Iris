@@ -85,5 +85,16 @@ try{
  const groupReply=await e({...input,privateReply:false,msg:{key:{id:'group-theme-check'}}});
  assert.ok(groupReply.image);
  console.log('Iris: private reply text remains private under custom group theme');
+ const webJid='webtest@g.us',webActor='web-user';
+ await e({command:{name:'perfil',arg:''},jid:webJid,actor:webActor,owner:true,msg:{key:{id:'webprofile'}},rawName:'Web'});
+ const web=input=>e.webGaming({jid:webJid,actor:webActor,owner:true,input,authorized:()=>true});
+ const created=await web({action:'create',game:'velha',seconds:0,bot:true});assert.equal(created.status,200);
+ const wr=created.value.rooms[0];assert.equal(wr.side,1);
+ const movement={action:'move',room:wr.key,move:1,version:0};
+ const played=await web(movement);assert.equal(played.status,200);assert.equal(played.value.rooms[0].version,2);
+ assert.equal((await web(movement)).status,409);
+ assert.equal((await e.webGaming({jid:webJid,actor:webActor,owner:true,input:{action:'view'},authorized:()=>false})).status,403);
+ const wa=await e({command:{name:'sala9',arg:'ver '+wr.key},jid:webJid,actor:webActor,owner:true,msg:{key:{id:'webcheck'}}});assert.ok(wa.image);assert.match(wa.caption,/2 jogadas/);
+ console.log('Iris: shared encrypted web and WhatsApp room integration, stale move and authorization tests passed');
  console.log('Iris: Cloud 5.0 synthetic encrypted storage, simultaneous duplicate messages, restart recovery and command access tests passed');
 }finally{globalThis.fetch=originalFetch;for(const k of ['SUPABASE_URL','SUPABASE_SECRET_KEY','IRIS_SESSION_ENCRYPTION_KEY'])if(env[k]===undefined)delete process.env[k];else process.env[k]=env[k];}
