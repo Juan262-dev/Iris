@@ -1,3 +1,4 @@
+import {groupRef8} from './managerPro8.js';
 import {studio8Names,studioFeature8} from './studio8.js';
 import {privateQuotes8,privateGames8} from './privateQuotes8.js';
 import {inboundMessage,acceptUpsert} from './inbound7.js';
@@ -77,6 +78,14 @@ export async function startHeadlessBot(restartCount = 0, lifecycle = { stopping:
     const ownStopRoutes=()=>stopSelfRoutes(sock.user,auth.state.creds.me,unoRoute);
     const stopCandidate=msg=>stopPrivateCandidate({fromMe:msg.key?.fromMe===true,jid:msg.key?.remoteJid,message:msg.message,plain:msg.message?.conversation||msg.message?.extendedTextMessage?.text||'',tickets:stopTickets,selfRoutes:ownStopRoutes(),normalize:unoRoute});
     lifecycle.world=()=>({status:410});
+    lifecycle.managerPro=async input=>{
+        if(closed||lifecycle.stopping)return {status:503,value:{error:'Sessão indisponível.'}};
+        const groups=chats.list().filter(jid=>chats.has(jid)).slice(0,100);
+        if(input?.action==='list')return {status:200,value:{groups:groups.map(jid=>({ref:groupRef8(jid),label:'Grupo '+groupRef8(jid).slice(0,6)})),limited:chats.list().length>100}};
+        const jid=groups.find(j=>groupRef8(j)===input?.group);
+        if(!jid||!chats.has(jid))return {status:404,value:{error:'Grupo não autorizado ou referência expirada.'}};
+        return features.managerPro({jid,input});
+    };
     const seen = new Set();
     const allowCommand = makeLimiter();
     let commandQueue = Promise.resolve();
